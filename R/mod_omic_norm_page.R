@@ -97,8 +97,11 @@ omicNormRecordedMethod <- function(manager, omic) {
             # "none" also stands for "not recorded" here, so it is not said.
             setdiff(diaLimpaNormMethod(manager), "none")
         } else {
-            state <- if (identical(omic, "proteomics")) "normalized" else
-                paste0(omicsDeclarationBindings()[[omic]]$prefix, "_normalized")
+            state <- if (identical(omic, "proteomics")) {
+                # a run with the RUV step saves its table as `ruv_corrected`: the newer of the two is the run's
+                Find(function(name) name %in% c("normalized", "ruv_corrected"),
+                    rev(as.character(unlist(manager$.context$snapshot$state_history))))
+            } else paste0(omicsDeclarationBindings()[[omic]]$prefix, "_normalized")
             values <- manager$.context$snapshot$step_provenance[[state]]$values
             values$normalisation_method %||% values$norm_method
         }
@@ -136,27 +139,62 @@ omicNormRunFacts <- function(workflowData, normData, omic) {
         quantile = "normalised with Quantile", none = "with no between-sample normalisation", tmm = "normalised with TMM")
     first <- if (!is.null(size)) sprintf("%d %ss in %d samples%s.", size$features, noun, size$samples,
         if (is.null(words)) "" else paste0(", ", words))
-    c(first, omicNormRuvFacts(normData, omic))
+    c(first, if (!omicNormRuvOutOfDate(manager, omic)) omicNormRuvFacts(normData, omic))
 }
 
-#' The sentence on unwanted variation removed, or NULL.
+#' On DIA with limpa the factors belong to the table only while it is the RUV step's own state: after Reset, a filter
+#' applied again, a quality control change or a new import, an earlier run's sentence is not this table's.
+#' @noRd
+omicNormRuvOutOfDate <- function(manager, omic) {
+    identical(omic, "proteomics") && identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
+        !isTRUE(tryCatch(manager$current_state, error = function(e) NULL) %in% c("ruv_covariates", "ruv_corrected"))
+}
+
+#' The entity of the current table, or NULL where it cannot be read.
+#' @noRd
+omicNormHeadId <- function(manager) {
+    tryCatch(getWorkflowStateReference(manager)$entity_id, error = function(e) NULL)
+}
+
+#' The sentence on unwanted variation: the factors removed, or that the run's count was 0 (DRAFT wording, VAL-41).
+#' NULL where RUV was not run, failed or its count is not known.
 #' @noRd
 omicNormRuvFacts <- function(normData, omic) {
     factors <- function(k) sprintf("%d factor%s", as.integer(k), if (k == 1) "" else "s")
     known <- function(k) is.numeric(k) && length(k) == 1L && !is.na(k) && k > 0
+    zero <- omicNormRuvZeroAssays(normData$ruv_design_result %||% normData$ruv_record_result)
+    nothing <- "Unwanted variation (RUV): no factor was found, so nothing was removed."
     if (identical(omic, "proteomics")) {
         k <- normData$best_k
         controls <- normData$control_genes_index
-        if (!known(k)) return(NULL)
+        if (!known(k)) return(if (length(zero)) nothing)
         return(sprintf("Unwanted variation (RUV): %s%s.", factors(k), if (length(controls) && sum(controls, na.rm = TRUE) > 0)
             sprintf(" estimated from %d control proteins", sum(controls, na.rm = TRUE)) else ""))
     }
     results <- normData$ruv_optimization_results
     k <- Filter(known, lapply(results, function(result) if (is.list(result)) result$best_k))
-    if (!length(k)) return(NULL)
+    zero <- setdiff(zero, names(k))
+    if (!length(k)) {
+        assays <- (normData$ruv_design_result %||% normData$ruv_record_result)$assays
+        if (!length(zero)) return(NULL)
+        if (length(zero) == length(assays)) return(nothing)
+    }
     each <- vapply(k, factors, "")
-    sprintf("Unwanted variation (RUV): %s.", if (length(each) == 1L) each else
-        paste(sprintf("%s in %s", each, names(k)), collapse = ", "))
+    removed <- if (length(each) == 1L && !length(zero)) each else if (length(each)) paste(sprintf("%s in %s", each, names(k)), collapse = ", ")
+    sprintf("Unwanted variation (RUV): %s.", paste(c(removed, sprintf("in %s: no factor found", zero)), collapse = ", "))
+}
+
+#' The assays of a run's RUV result whose estimated factor count was 0, so nothing was removed from them. A skipped RUV
+#' step, the batch designs, a typed number of factors and a count that is not recorded are not such a result.
+#' @param result `omicNormRuvDesignResult`'s value, or NULL.
+#' @return Assay names (`"all"` for proteomics and transcriptomics), possibly empty.
+#' @noRd
+omicNormRuvZeroAssays <- function(result) {
+    if (is.null(result) || isTRUE(result$design %in% c("none", RUV_BATCH_DESIGNS)) || identical(result$k_rule, "user")) {
+        return(character())
+    }
+    names(Filter(function(assay) isFALSE(assay$applied) && identical(as.integer(unlist(assay$k_estimate)), 0L),
+        result$assays))
 }
 
 #' The correlation filter's line: skipped, or applied with its threshold and the samples before and after.
@@ -388,7 +426,14 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     filtered <- shiny::reactive(isTRUE(normData$correlation_filtering_complete))
     # A run did not finish and the earlier result went with it (`omicNormForgetLostResult`).
     unfinished <- shiny::reactive(isTRUE(normData$run_unfinished))
+    # ... and why, where the last run gave a reason: the reason says what to do, so nothing is added to it.
+    unfinished_text <- shiny::reactive({
+        reason <- normData$run_reason
+        if (length(reason) && nzchar(reason)) paste("The last run did not finish. Reason:", reason)
+    })
     failed <- shiny::reactive(isTRUE(workflowData$ruv_run_failed))
+    # The stopped run asked for RUV, but something else failed (`omicsRuvRunStopped`).
+    other_cause <- shiny::reactive(failed() && !limpa() && isFALSE(normData$ruv_run_cause))
     owed <- shiny::reactive({
         workflowData$ruv_correction_selected
         workflowData$state_update_trigger
@@ -429,8 +474,17 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     # Apply is the filled button only with the warning before a whole group is removed.
     fill_apply <- exists("omicsCorrelationGroupModal", mode = "function")
 
+    # Proteomics asks the table itself: any protein table can be normalised (S-8), the steps left out are named. The
+    # other omics end Quality control with a required step.
+    qc_table <- shiny::reactive({
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        if (proteomics) protNormQcTable(workflowData$state_manager) else list(ready = NA, missing = character())
+    })
     qc_done <- shiny::reactive({
         workflowData$state_update_trigger
+        ready <- qc_table()$ready
+        if (!is.na(ready)) return(ready)
         status <- workflowData$tab_status$quality_control
         is.null(status) || identical(status, "complete")
     })
@@ -452,7 +506,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
 
     buttons <- list(
         run_normalization = list(label = run_label, reason = function() {
-            if (!is.null(active_step())) "A step is still running." else
+            if (!is.null(active_step()) || !is.null(busy())) "A step is still running." else
                 if (!normalised() && !qc_done()) "Quality control is not finished." else loaded_only()
         }),
         # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
@@ -537,10 +591,32 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             forget()
         }
     })
+    # A loaded session replaces the data: nothing of the run before it is left to say.
+    shiny::observeEvent(list(workflowData$design_session_loaded, workflowData$native_session_restored,
+        workflowData$session_norm_tab, workflowData$omics_session_loaded), {
+        # Proteomics clears its own marker at its load.
+        if (!proteomics) workflowData$ruv_run_failed <- FALSE
+        normData$run_unfinished <- FALSE
+        normData$run_reason <- NULL
+    }, ignoreInit = TRUE)
+    # The double protein IDs belong to the table the run read: once quality control changes it, the message goes.
+    table_id <- shiny::reactive({
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        omicNormHeadId(workflowData$state_manager)
+    })
+    refused_on <- NULL
+    shiny::observeEvent(normData$run_reason, refused_on <<- shiny::isolate(table_id()), ignoreNULL = FALSE)
+    shiny::observeEvent(table_id(), if (proteomics && any(grepl(protNormDuplicateIdText(), normData$run_reason, fixed = TRUE)) &&
+            !identical(table_id(), refused_on)) {
+        normData$run_reason <- NULL
+        normData$run_unfinished <- FALSE
+    }, ignoreNULL = FALSE)
     # A new file or an earlier step undone: nothing of this page's Reset is left to say.
     shiny::observe(if (!qc_done()) {
         undone(FALSE)
         normData$run_unfinished <- FALSE
+        normData$run_reason <- NULL
     })
 
     # The state history says whether the last filter step was Skip; where it cannot be read, the omics other than
@@ -559,9 +635,14 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         threshold <- input$min_pearson_correlation_threshold
         switch(now,
             running = omicBarStatusUi("running", "Other buttons are paused until it has finished."),
-            refused = omicBarStatusUi("refused", "The correction for unwanted variation was not applied."),
+            refused = omicBarStatusUi("refused", if (other_cause()) omicNormNotFinishedText(normData$run_reason) else paste(c(
+                "The correction for unwanted variation was not applied.",
+                if (!limpa() && length(normData$run_reason)) paste("Reason:", normData$run_reason)), collapse = " ")),
             not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
-            ready = omicBarStatusUi("ready", if (unfinished()) "The last run did not finish. Run it again." else "Not run yet.",
+            ready = omicBarStatusUi("ready", paste(c(if (unfinished()) unfinished_text() %||%
+                "The last run did not finish. Run it again." else "Not run yet.",
+                # while a step runs, the list of steps is not settled
+                if (is.null(said("run_normalization"))) protNormNotAppliedText(qc_table()$missing)), collapse = " "),
                 off = said("run_normalization")),
             # That the filter or the factors are owed stays said while their button is off.
             filter = {
@@ -582,24 +663,35 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
 
     output$norm_card <- shiny::renderUI({
-        head <- function(headline, ...) shiny::tagList(shiny::tags$h3(headline), lapply(list(...), shiny::tags$p))
+        head <- function(headline, ...) shiny::tagList(shiny::tags$h3(headline),
+            lapply(Filter(Negate(is.null), list(...)), shiny::tags$p))
         # The table is normalised before the run ends, and before it is normalised the run is already going.
         if (running()) return(head(if (run_going()) "Normalisation is running" else "A step is running",
             "The result appears here when it has finished."))
+        if (other_cause()) return(head("No result yet", omicNormNotFinishedText(normData$run_reason),
+            "The plots appear below after the normalisation."))
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
             paste0("Nothing was saved for it. Change the RUV settings or choose no removal, then ",
-                if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
+                if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". ",
+                if (!limpa() && length(normData$run_reason)) paste("Reason:", normData$run_reason) else
+                    "The reason is in the log.")))
         if (!normalised()) {
             can_run <- qc_done() && is.null(said("run_normalization"))
-            return(head(if (unfinished()) paste(c("The last run did not finish.", if (can_run) "Run it again."),
-                collapse = " ") else if (undone()) paste0("Undone.", if (can_run)
+            plots <- "The plots appear below after the normalisation."
+            left_out <- if (can_run) protNormNotAppliedText(qc_table()$missing)
+            if (unfinished()) return(head("No result yet",
+                unfinished_text() %||% paste(c("The last run did not finish.", if (can_run) "Run it again."),
+                    collapse = " "), left_out, plots))
+            return(head(if (undone()) paste0("Undone.", if (can_run)
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
-                paste0("The plots appear below after the normalisation.", if (can_run) sprintf(" Press %s.", run_label))))
+                left_out, paste0(plots, if (can_run) sprintf(" Press %s.", run_label))))
         }
         facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (no_filter())
             "Correlation filter: not applied." else if (!filtered())
             "Correlation filter: neither applied nor skipped yet." else
             omicNormFilterFact(workflowData, normData, omic, skipped()))
+        if (length(qc_table()$missing)) facts <- c(facts, sprintf("Not applied in this analysis: %s.",
+            paste(qc_table()$missing, collapse = ", ")))
         do.call(head, c(list("Normalisation done"), as.list(facts)))
     })
     output$session_saved <- shiny::renderUI({
@@ -610,7 +702,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         now <- state()
         value <- list(state = switch(now, empty = "refused", now), button = run_label)
         if (no_filter()) value$loaded <- TRUE
-        if (identical(now, "refused") && !limpa()) value$variant <- "ruv"
+        if (identical(now, "refused") && !limpa() && !other_cause()) value$variant <- "ruv"
         if (identical(now, "empty")) {
             keeps <- floor(effect()$highest * 20) / 20
             value$variant <- "empty"

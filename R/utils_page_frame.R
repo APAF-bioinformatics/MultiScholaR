@@ -28,7 +28,7 @@
 #' @noRd
 omicStepWords <- function() {
     c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date",
-        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish",
+        open = "Can run now", not_done = "Not done", skipped = "Skipped", needed = "Needed to finish",
         not_recorded = "Not recorded")
 }
 
@@ -82,9 +82,14 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
 #' @noRd
 omicFactStates <- function(omic, facts, tabs = omicPageTabs(omic)) {
     owes <- isTRUE(facts$ruv_open) || isTRUE(facts$filter_open) || isTRUE(facts$no_samples)
-    omicStepStates(tabs, facts$tab_status, omicPageOptional(omic), ruv_open = owes,
+    states <- omicStepStates(tabs, facts$tab_status, omicPageOptional(omic), ruv_open = owes,
         no_comparisons = isTRUE(facts$comparisons == 0), outdated = facts$outdated,
         normalised = facts$normalised %||% NA)
+    # Run is on: the step does not wait, though Quality control stays the step to do.
+    if (identical(omic, "proteomics") && isTRUE(facts$norm_open)) {
+        states$word[states$key == "normalization" & states$state == "wait"] <- omicStepWords()[["open"]]
+    }
+    states
 }
 
 #' The state names a finished normalisation run, or a step after it, leaves on the state owner.
@@ -120,7 +125,11 @@ omicSavedFacts <- function(workflowData) {
         for (key in waiting) status[[key]] <- "complete"
         recompare <- omicsDesignContrastsChanged(contrasts, tested)
     }
+    # A proteomics protein table can be normalised before Quality control has ended (S-8).
+    norm_open <- !isTRUE(normalised) && !identical(status$quality_control, "complete") &&
+        isTRUE(protNormQcTable(manager)$ready)
     list(tab_status = status, ruv = selected, ruv_failed = failed, comparisons_changed = recompare,
+        norm_open = norm_open,
         ruv_open = failed || (isTRUE(normalised) && protNormRuvPendingForDa(workflowData)),
         filter_open = filter_open, normalised = normalised,
         no_samples = isTRUE(normalised) && !is.null(protDaNoSamplesText(manager)),
@@ -326,6 +335,7 @@ omicNextStepTexts <- function() {
             "{button} again.")),
 
         enrichment_analysis.not_ready = say("Next: go to Differential abundance and run it.", "differential"),
+        enrichment_analysis.not_ready.run = say("Next: go to Normalisation and run it.", "normalization"),
         enrichment_analysis.not_ready.filter = say("Next: go to Normalisation and apply or skip the correlation filter.",
             "normalization"),
         enrichment_analysis.not_ready.filter_ruv = say(paste("Next: go to Normalisation, apply or skip the correlation",
@@ -529,7 +539,10 @@ omicOwedKey <- function(omic, route, page, facts) {
     }
     if (page == "normalization" && filter && !identical(facts$state, "refused")) return("normalization.filter")
     if (page == "normalization" && ruv && !filter) {
-        if (!identical(route, "DIA_LIMPA")) return("normalization.refused.ruv")
+        # A run refused with no variant failed for another cause than RUV: the page's own line says it.
+        if (!identical(route, "DIA_LIMPA")) {
+            return(if (!identical(facts$state, "refused") || !is.null(facts$variant)) "normalization.refused.ruv")
+        }
         return(if (isTRUE(facts$ruv_failed)) "normalization.refused.ruv_limpa" else "normalization.ruv")
     }
     if (after && isTRUE(facts$no_samples)) return("differential.not_ready.samples")
@@ -538,7 +551,8 @@ omicOwedKey <- function(omic, route, page, facts) {
         return(paste0("enrichment_analysis.not_ready.", if (limpa_ruv) "filter_ruv" else "filter"))
     }
     if (page == "differential" && filter) return("differential.not_ready")
-    if (after && ruv) return(paste0(page, ".not_ready.ruv"))
+    # Only DIA with limpa has a Compute button; elsewhere a stopped run is run again.
+    if (after && ruv) return(paste0(page, ".not_ready.", if (identical(route, "DIA_LIMPA")) "ruv" else "run"))
     # A proteomics analysis made before 29 Dec 2026 without saved comparisons stays done: its results are not called wrong.
     if (page == "differential" && !(omic == "proteomics" && identical(facts$state, "done")) &&
             isTRUE(facts$comparisons == 0)) {
@@ -566,7 +580,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated", "table_changed",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated", "table_changed", "norm_open",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
@@ -653,7 +667,8 @@ omicNextStep <- function(omic, route = NULL, facts) {
         held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
         if (held && work != page) {
             later <- at > match(work, status_keys)
-            own <- identical(go, work) || (page == "session_summary" &&
+            own <- identical(go, work) || (page == "normalization" && isTRUE(facts$norm_open)) ||
+                (page == "session_summary" &&
                 (isTRUE(facts$without_da) || identical(facts$variant, "closed"))) ||
                 # the Record tab's button saves the results itself; after a changed sample table the model comes first
                 (page == "integration_record" && work == "integration_results" && state == "ready" &&

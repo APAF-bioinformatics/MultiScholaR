@@ -746,7 +746,7 @@ omicsRuvStoppedText <- function(ruv_cause = TRUE) {
 #' @return TRUE when the run was stopped here, else FALSE (invisibly).
 #' @noRd
 omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, notify, on_stopped = NULL) {
-    if (isTRUE(delivered) || settings$ruv_mode %in% c("skip", "none")) return(invisible(FALSE))
+    if (isTRUE(delivered) || isTRUE(settings$ruv_mode %in% c("skip", "none"))) return(invisible(FALSE))
     normData$normalization_complete <- FALSE
     normData$ruv_complete <- FALSE
     normData$ruv_run_stopped <- TRUE
@@ -754,6 +754,8 @@ omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, not
         grepl("RUV-III", conditionMessage(error), fixed = TRUE)
     # KIT-313 (DRAFT wording, VAL-41): a step that stopped because the estimated factors follow the groups says so, with the
     # value and the bound of the error.
+    # The page gives the RUV sentence only where the RUV step itself failed.
+    normData$ruv_run_cause <- ruv_cause || inherits(error, "ruv_factors_follow_groups")
     text <- if (inherits(error, "ruv_factors_follow_groups")) {
         paste0("The normalisation is not finished: ", conditionMessage(error), ". Choose another RUV option (Skip RUV runs the ",
             "normalisation without correction), then run the normalisation again. The next steps stay unavailable until it has run.")
@@ -888,6 +890,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         addLog(paste("ERROR:", message))
         logger::log_error(paste("Normalization pipeline error:", message))
         notify(paste("Error:", message), type = "error")
+        normData$run_reason <- cli::ansi_strip(message)
         omicsRuvRunStopped(normData, settings, addLog, e, ruv_delivered,
             function(text) notify(text, type = "error", duration = NULL), on_stopped)
         invisible(FALSE)

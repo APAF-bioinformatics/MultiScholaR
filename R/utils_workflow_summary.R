@@ -99,7 +99,7 @@ assertWorkflowSummaryHeadFinal <- function(workflowData, omicType) {
     texts <- omicNormGuardTexts()
     # KIT-305 (VAL-497): a run that asked for RUV stopped, and no run has succeeded since (the tab's marker on the bus).
     if (!omicNormIsTrx(binding) && isTRUE(workflowData$ruv_run_failed)) {
-        rlang::abort(omicsRuvFailedSummaryText(), class = "omic_norm_correlation_input_stale")
+        rlang::abort(omicsRuvFailedSummaryText(workflowData$ruv_run_other), class = "omic_norm_correlation_input_stale")
     }
     refusal <- withWorkflowStateScope(manager, function() {
         if (omicNormIsTrx(binding)) {

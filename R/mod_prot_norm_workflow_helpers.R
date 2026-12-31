@@ -440,11 +440,15 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
     percentageAsNegCtrl = normData$ruv_optimization_result$best_percentage, modeLabel = mode,
     workflowData = workflowData, messageFn = messageFn)
   result <- normData$ruv_optimization_result
-  controls <- paste0("negative controls ", result$best_percentage, "% (", sum(normData$control_genes_index, na.rm = TRUE), " proteins); replicate structure ", result$replicate_structure)
+  share <- result$best_percentage
+  number <- sum(normData$control_genes_index, na.rm = TRUE)
+  # supplied or all-protein controls have no share (DRAFT wording, VAL-41)
+  controls <- paste0("negative controls", if (length(share) == 1L && !is.na(share)) sprintf(" %s%% (%d proteins)", share, number) else
+    sprintf(": %d proteins", number), "; replicate structure ", result$replicate_structure)
   text <- if (identical(mode, "correction")) paste0("RUV-III correction applied to the quantified matrix: k = ", normData$best_k, "; ", controls,
     ". The corrected matrix and the DPC EList carry Y - W alpha; the DPC standard errors are kept as quantified; no W terms enter the DA model.\n",
-    "State saved as: 'ruv_corrected'") else paste0("RUV-III covariates appended to the design: k = ", normData$best_k, " (W", if (normData$best_k > 1) paste0("1..W", normData$best_k) else "1",
-    "); ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-III-adjusted QC figures only.\n",
+    "State saved as: 'ruv_corrected'") else paste0("RUV-III covariates appended to the design: k = ", normData$best_k, if (isTRUE(normData$best_k > 0)) paste0(" (W", if (normData$best_k > 1) paste0("1..W", normData$best_k) else "1", ")"),
+    "; ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-III-adjusted QC figures only.\n",
     "State saved as: 'ruv_covariates'")
   output$ruv_covariates_summary <- renderTextFn(text)
   showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential abundance analysis.", normData$best_k) else
@@ -731,6 +735,59 @@ notifyProtNormNormalizationPrereqWarning <- function(
   invisible(FALSE)
 }
 
+#' The table of the Quality control tab, as normalisation would read it (S-8: a step left out refuses nothing).
+#' @return `ready`: whether it is a protein table (NA where it cannot be read, so that the tab's status decides);
+#'   `missing`: the titles of the Quality control steps not applied to it.
+#' @noRd
+protNormQcTable <- function(manager) {
+  unknown <- list(ready = NA, missing = character())
+  if (!inherits(manager, "DIAStateAdapter")) return(unknown)
+  # Each part is read on its own: a list that cannot be made never turns Run off. What failed is logged.
+  read <- function(what, value, fun) tryCatch(withDIAStateScope(manager, fun), error = function(error) {
+    logger::log_warn(logger::skip_formatter(sprintf("Normalisation could not read %s: %s", what, conditionMessage(error))))
+    value
+  })
+  ready <- read("the Quality control table", NA, function() {
+    state <- diaQcTableState(manager)
+    if (identical(state, "initial")) return(FALSE)
+    record <- readDIALineageRecord(manager, getDIAStateReference(manager, state))
+    # an unreadable record comes back as NULL, which says nothing about the table
+    if (is.null(record)) stop("its saved record could not be read")
+    identical(record$class, "ProteinQuantitativeData")
+  })
+  missing <- if (isTRUE(ready)) read("the steps not applied", character(), function() {
+    history <- diaStateHistory(manager)
+    qcStepsNotApplied(history[seq_len(match(diaQcTableState(manager), history))], "proteomics", manager$workflow_type,
+      qcSkippedSteps(manager))
+  }) else character()
+  list(ready = ready, missing = missing)
+}
+
+#' Why a table with a protein ID on two rows cannot be normalised (DRAFT wording, VAL-41).
+#' @noRd
+protNormDuplicateIdText <- function() {
+  paste("The table holds the same protein ID on more than one row, so it cannot be normalised. Go to Quality control,",
+    "run Duplicate Removal, then run the normalisation again.")
+}
+
+#' The error of R's matrix step for such a table, said in the user's words; any other error as it is.
+#' @noRd
+protNormDuplicateIdError <- function(error) {
+  if (!grepl("duplicate 'row.names'", conditionMessage(error), fixed = TRUE)) return(error)
+  rlang::error_cnd("prot_norm_duplicate_ids", message = protNormDuplicateIdText())
+}
+
+#' Before a run: the steps not applied and the two ways on; NULL when none is missing (DRAFT wording, VAL-41).
+#' @noRd
+protNormNotAppliedText <- function(missing) {
+  if (!length(missing)) return(NULL)
+  sprintf("Not applied: %s. Go back to Quality control, or run the normalisation without %s.",
+    paste(missing, collapse = ", "), if (length(missing) == 1L) "it" else "them")
+}
+
+#' @noRd
+notifyProtNormNotApplied <- function(text) shiny::showNotification(text, type = "warning", duration = 10)
+
 handleProtNormPreQcGenerationError <- function(
   error,
   showNotificationFn = shiny::showNotification,
@@ -794,6 +851,15 @@ runProtNormTabEntryWorkflow <- function(
     # the QC has finished, so they need no status (a restored session, or the DA tab's load-session, may not have one).
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA") &&
         current_state %in% c("peptide_count_filtered", "ruv_covariates")) {
+      return(invisible(FALSE))
+    }
+    # A protein table can be normalised as it is: the steps left out are named instead.
+    table <- protNormQcTable(workflowData$state_manager)
+    if (isTRUE(table$ready)) {
+      text <- if (isTRUE(normData$normalization_complete)) {
+        if (length(table$missing)) sprintf("Not applied in this analysis: %s.", paste(table$missing, collapse = ", "))
+      } else protNormNotAppliedText(table$missing)
+      if (!is.null(text)) notifyProtNormNotApplied(text)
       return(invisible(FALSE))
     }
     return(notifyInvalidStateFn(currentState = current_state))
@@ -874,10 +940,17 @@ runProtNormNormalizationWorkflow <- function(
 ) {
   # AUDIT-KIT-257-impl I05: a run that stopped after removing its earlier files says so in its error notice.
   fail <- function(e) {
+    e <- protNormDuplicateIdError(e)
     handleErrorFn(error = protNormRemovedFilesNotice(e))
     forgetProtNormReplacedResult(workflowData, normData)
+    if (!isTRUE(shiny::isolate(normData$normalization_complete))) {
+      normData$run_unfinished <- TRUE
+      # the notice's own text, which the page keeps after the notice has gone
+      normData$run_reason <- omicNormRuvControlListHint(cli::ansi_strip(conditionMessage(protNormRemovedFilesNotice(e))))
+    }
   }
   return(tryCatch({
+    normData$run_reason <- NULL
     settings <- resolveProtNormReferenceSettings(input)
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA")) {
       # G1-06: the results made from an undone table leave the history first.

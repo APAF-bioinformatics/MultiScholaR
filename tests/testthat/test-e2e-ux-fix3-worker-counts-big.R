@@ -159,6 +159,9 @@ wcb_tools <- function(driver) {
     show_tab <- function(group, tab) {
         e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
         e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 120000L)
+        # the route's tabset is drawn after the page: asked too early, neither is there
+        driver$wait_for_js(sprintf("!!(document.getElementById('%s') || document.getElementById('%s'))",
+            qc("qc_tabs_lfq"), qc("qc_tabs_tmt")), timeout = 120000L)
         box <- if (isTRUE(js(sprintf("!!document.getElementById('%s')", qc("qc_tabs_lfq"))))) "qc_tabs_lfq" else
             "qc_tabs_tmt"
         e2e_set_input_and_idle(driver, qc(box), if (group == "peptide_qc") "Peptide QC" else "Protein QC",

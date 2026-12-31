@@ -1538,7 +1538,8 @@ omicNormRuvRecordedResult <- function(manager) {
     step <- steps[[length(steps)]]
     mode <- Filter(function(parameter) identical(parameter$name, "ruv_mode"), step$parameters)
     list(design = step$outcomes$ruv_design %||% "legacy",
-        assays = list(all = list(applied = isTRUE(step$outcomes$ruv_applied))),
+        k_rule = step$outcomes$ruv_k_rule,
+        assays = list(all = list(applied = isTRUE(step$outcomes$ruv_applied), k_estimate = step$outcomes$ruv_k_estimate)),
         route = if (identical(step$operation, "protein_ruv_covariates")) "dia_limpa" else NA_character_,
         corrected = length(mode) > 0L && identical(decodeWorkflowRecordValue(mode[[1L]]$value), "correction"))
 }

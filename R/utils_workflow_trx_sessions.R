@@ -670,6 +670,9 @@ omicsSessionLoadedText <- function(omic_type, saved, normalised = TRUE, project 
 #' @param saved_status The exporting session's `tab_status`, or NULL.
 #' @noRd
 tickOmicsSessionSteps <- function(workflowData, saved_status = NULL) {
+    # A loaded session replaces the analysis: a stopped RUV run is not its own.
+    workflowData$ruv_run_failed <- FALSE
+    workflowData$omics_session_loaded <- Sys.time()
     status <- shiny::isolate(workflowData$tab_status)
     if (is.null(status)) return(invisible(NULL))
     for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {

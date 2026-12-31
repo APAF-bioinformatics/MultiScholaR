@@ -169,6 +169,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
     on_failed = function() NULL) {
     force(manager)
     force(settings)
+    normData$run_reason <- NULL
     # KIT-194: the run rule (a refusal, or the previous run's start selected) before anything moves (7.3). KIT-257: then
     # the earlier CCA panels and grid workbook are removed (a declared design does not write them).
     started <- omicNormApplyRunStart(binding, manager, normData, addLog,
@@ -185,6 +186,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         addLog(message)
         logger::log_error(message)
         notify(message, type = "error", duration = 15)
+        normData$run_reason <- cli::ansi_strip(trxConditionText(error))
         on_failed()
         omicNormForgetLostResult(manager, normData)
     }

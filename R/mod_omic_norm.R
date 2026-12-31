@@ -496,13 +496,15 @@ omicNormEffectiveRuvMode <- function(input, omic) {
 #' The RUV design section's choice when a run starts (KIT-129 fourth pass item 2), or NULL; a refusal is the tab's
 #' error notice and its log line, and the run does not start.
 #' @param omic The omic (`binding$omic_type`).
+#' @param refused `function(text)` given the refusal's text.
 #' @return `list(ok, choice)`.
 #' @noRd
-omicNormReadRuvDesign <- function(input, omic, addLog, route = NULL) {
+omicNormReadRuvDesign <- function(input, omic, addLog, route = NULL, refused = function(text) NULL) {
     tryCatch(list(ok = TRUE, choice = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic, route), omic)),
         omic_norm_ruv_design_invalid = function(error) {
             addLog(paste("ERROR:", conditionMessage(error)))
             shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
+            refused(cli::ansi_strip(conditionMessage(error)))
             list(ok = FALSE, choice = NULL)
         })
 }
@@ -645,6 +647,7 @@ omicNormItsdApplied <- function(normData) {
 runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config) {
     shiny::req(workflowData$state_manager)
     addLog("Starting normalisation pipeline...")
+    normData$run_reason <- NULL
     finish <- function() {
         workflowData$ruv_run_failed <- FALSE
         # This run replaces what a loaded `.rds` recorded of its own.
@@ -662,7 +665,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
-    ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog)
+    ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog,
+        refused = function(text) normData$run_reason <- text)
     if (!ruv_design$ok) return(invisible(FALSE))
     # VAL-1254: the options of this run, which an exported session keeps and a load puts back.
     normData$ruv_run_inputs <- omicNormRuvInputValues(input)
@@ -697,6 +701,10 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     # KIT-305 (VAL-497): and puts the "RUV failed in this run" marker on the shared state, which the Summary's saves read. A
     # successful run (`finish`) or a Reset clears it; the data are not rolled back (KIT-252 G3).
     on_stopped <- function() {
+        # what the Summary's refusal says where something else than the RUV step failed
+        workflowData$ruv_run_other <- shiny::isolate(if (isFALSE(normData$ruv_run_cause)) {
+            list(reason = normData$run_reason)
+        })
         omicNormStatusSetter(workflowData)("normalization", "pending")
         workflowData$ruv_run_failed <- TRUE
     }
@@ -714,6 +722,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         return(config$norm$run$managed(binding, runner, manager, settings, normData, workflowData$config_list, addLog,
             finish = finish, failed = function(error) {
                 addLog(paste("ERROR:", omicNormRuvControlListHint(conditionMessage(error))))
+                normData$run_reason <- cli::ansi_strip(omicNormRuvControlListHint(conditionMessage(error)))
                 logger::log_error(paste("Normalization pipeline error:", conditionMessage(error)))
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
                 # as in process. (KIT-305: the stop sentence is shown by the core, once.)
@@ -744,18 +753,18 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
 }
 
 #' After a run that did not finish: where the history no longer holds the result the tab showed (the run went back to the
-#' table it starts from), the tab does not say it is normalised.
+#' table it starts from), the tab does not say it is normalised. A tab that shows no result, the first run's included, is
+#' told that the run did not finish.
+#' @return Invisibly, whether an earlier result went with the run.
 #' @noRd
 omicNormForgetLostResult <- function(manager, normData) {
     final <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
-    if (!inherits(manager, "DIAStateAdapter") || !isSavedWorkflowReference(final)) return(invisible(FALSE))
-    held <- any(vapply(as.character(unlist(manager$getHistory())), function(state)
-        identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
-    if (!held) {
-        if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
-        normData$normalization_complete <- normData$ruv_complete <- FALSE
-    }
-    invisible(!held)
+    lost <- inherits(manager, "DIAStateAdapter") && isSavedWorkflowReference(final) &&
+        !any(vapply(as.character(unlist(manager$getHistory())), function(state)
+            identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
+    if (lost) normData$normalization_complete <- normData$ruv_complete <- FALSE
+    if (!isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
+    invisible(lost)
 }
 
 #' KIT-247 (VAL-239, OD-2 (a); VAL-203's rule for lipidomics, metabolomics and transcriptomics): whether the table a
@@ -815,6 +824,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$ruv_corrected_obj <- NULL
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
+        normData$ruv_design_result <- normData$ruv_record_result <- NULL
         normData$itsd_outcome <- NULL
         refreshOmicNormRuvDiagnostics(workflowData, normData, config)
         if (already) {
@@ -860,6 +870,7 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     settings <- tryCatch(run$settings(omicNormRuvInput(input, workflowData)), omic_norm_ruv_design_invalid = function(error) {
         addLog(paste("ERROR:", conditionMessage(error)))
         shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
+        normData$run_reason <- cli::ansi_strip(conditionMessage(error))
         NULL
     })
     if (is.null(settings)) return(invisible(FALSE))
@@ -892,6 +903,7 @@ resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
     at_press <- normRunStartState(workflowData)
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
+    normData$ruv_design_result <- normData$ruv_record_result <- NULL
     refreshOmicNormRuvDiagnostics(workflowData, normData, config)
     settleNormResetSteps(workflowData, at_press)
 }
@@ -900,16 +912,28 @@ resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
 #' @noRd
 omicNormStoppedNotice <- function(normData) {
     if (isTRUE(normData$ruv_run_stopped) && !isTRUE(normData$ruv_complete) && !isTRUE(normData$normalization_complete)) {
-        shiny::showNotification(paste("The last normalisation run stopped before the correction for unwanted variation was applied,",
-            "so this step is not available. Change the RUV settings and run the normalisation again."), type = "warning", duration = NULL)
+        text <- if (isFALSE(normData$ruv_run_cause)) omicNormNotFinishedText(normData$run_reason) else
+            paste("The last normalisation run stopped before the correction for unwanted variation was applied,",
+                "so this step is not available. Change the RUV settings and run the normalisation again.")
+        shiny::showNotification(text, type = "warning", duration = NULL)
     }
     invisible(NULL)
 }
 
+#' A run that did not finish for another cause than the RUV step (DRAFT wording, VAL-41).
+#' @param reason The run's reason as plain text, or NULL.
+#' @noRd
+omicNormNotFinishedText <- function(reason) {
+    paste("The last run did not finish.", if (length(reason) && nzchar(reason)) paste("Reason:", reason) else
+        "Run it again.")
+}
+
 #' KIT-305 (VAL-497; DRAFT wording, VAL-41): why the Summary's saves (Save Workflow Arguments, the report, the session-state
 #' export) refuse after a run that asked for RUV stopped.
+#' @param other NULL where the RUV step failed, else `list(reason)`: RUV is then not named.
 #' @noRd
-omicsRuvFailedSummaryText <- function() {
+omicsRuvFailedSummaryText <- function(other = NULL) {
+    if (!is.null(other)) return(omicNormNotFinishedText(other$reason))
     paste("The last normalisation run asked for a correction for unwanted variation (RUV) that could not be applied, so the data",
         "are not corrected and nothing was saved. Change the RUV settings (or choose Skip RUV) and run the normalisation again",
         "before saving.")
@@ -1605,6 +1629,8 @@ omicNormApplyRunStart <- function(binding, manager, normData, addLog, remove = N
         TRUE
     }, error = function(e) {
         addLog(paste("ERROR:", conditionMessage(e)))
+        # a refused press: the page keeps this reason, not an earlier run's
+        normData$run_reason <- cli::ansi_strip(conditionMessage(e))
         e
     })
 }
@@ -1657,6 +1683,8 @@ omicNormCorrelationStart <- function(manager, normData, addLog) {
 #' @noRd
 restartOmicNormState <- function(normData, workflowData, omicType) {
     if (identical(omicType, "proteomics")) resetProtNormReactiveState(normData, workflowData)
+    normData$run_unfinished <- FALSE
+    normData$run_reason <- NULL
     # After an Undo the run's start is kept: Reset itself says whether it can still be brought back (KIT-247).
     manager <- shiny::isolate(workflowData$state_manager)
     anew <- is.null(manager) || length(tryCatch(diaStateHistory(manager), error = function(e) character())) <= 1L
@@ -1672,6 +1700,7 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)
     normData$itsd_outcome <- NULL # the "Last run: N internal standards" line (lane qcnorm)
+    normData$ruv_design_result <- normData$ruv_record_result <- NULL
     if (length(shiny::isolate(normData$session_saved))) normData$session_saved <- NULL
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(normData)
