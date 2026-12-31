@@ -1,7 +1,7 @@
 # Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
 # run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
 # tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
-compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = Sys.getenv("UXVE_NEW", "bf9c53396491b9bc5a1e9c59277118bdb179852d"))
+compat_versions <- list(old = Sys.getenv("UXVE_OLD", "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"), base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = Sys.getenv("UXVE_NEW", "bf9c53396491b9bc5a1e9c59277118bdb179852d"))
 compat_making <- identical(case, "audit-compat-make")
 # a sub-tab whose name is spelled differently in the version that runs
 compat_name <- function(x, tabset, value) {
@@ -20,6 +20,8 @@ assign("e2e_set_input_and_idle", function(driver, input_id, value, ...) {
 compat_choose <- function(x) {
   go(x, tabs$norm)
   if (omic %in% c("lipidomics", "metabolomics") || (omic == "proteomics" && !limpa)) set(x, id("norm", "norm_method"), "cyclicloess")
+  # RUV takes one shuffled sample back into line, so the removed-sample project is made without it
+  if (grepl("-drop", argument)) return(set(x, id("norm", "ruv_design"), "none"))
   set(x, id("norm", "ruv_design"), "groups_all_features"); set(x, id("norm", "ruv_k_rule"), "user"); set(x, id("norm", "ruv_k_user"), 1L)
 }
 compat_qc <- function(x) {
@@ -152,9 +154,20 @@ compat_fail <- function(...) { line <- paste(...); cat("FAIL", line, "\n"); cat(
 compat_press <- press
 press <- function(x, id, label = id, seconds = 300) {
   value <- compat_press(x, id, label, seconds)
-  if (!isTRUE(value$control$found) || isTRUE(value$control$disabled)) compat_fail("PRESS could not be made:", label)
+  # the question after a design import is put only for some folders
+  optional <- grepl("Import from this folder$", label) && !isTRUE(value$control$found)
+  if (!optional && (!isTRUE(value$control$found) || isTRUE(value$control$disabled))) compat_fail("PRESS could not be made:", label)
+  refused <- grep("notification-error", unlist(value$seen$messages), value = TRUE)
+  if (length(refused)) compat_fail("PRESS refused:", label, substr(refused[[1L]], 1L, 300L))
+  if (compat_making && grepl("-midqc", argument) && identical(label, "Resolve Duplicates") && !dir.exists(compat_mid)) compat_close_here(x)
   if (grepl(" copy$", label)) compat_answer(x, label) # the copy's question, when it asks before moving files aside
   invisible(value)
+}
+compat_mid <- file.path(tempdir(), "mid")
+# the project folder as it is on disk now: what a user who closes the app here is left with
+compat_close_here <- function(x) {
+  probe(x, "midqc"); Sys.sleep(5); dir.create(compat_mid)
+  stopifnot(all(file.copy(list.files(x$project_root, full.names = TRUE, all.files = TRUE, no.. = TRUE), compat_mid, recursive = TRUE, copy.date = TRUE)))
 }
 compat_verdict <- function() {
   stopped <- Filter(function(n) startsWith(n$key, "SCRIPT-STOPPED"), notes)
@@ -261,16 +274,22 @@ compat_as_before <- function(x) {
     click(driver, input_id, ...)
   }
   cat("EXPECTED the peptide Replicate Filter is set to 'replicates', the old version's start value\n")
+  # S-1 (approved 2026-12-24): the Protein Replicate Filter follows "Min Groups Required"; it was always 2. These runs set
+  # that box to 1, so it is set to 2 for the replicate filter only, to ask for the old version's proteins.
+  if (limpa) return(invisible())
+  trigger <- h$e2e_trigger_action_input_id
+  h$e2e_trigger_action_input_id <- function(driver, input_id, ...) {
+    if (grepl("apply_protein_replicate_filter$", input_id)) set(x, id("qc", "protein_qc-intensity_filter-min_groups"), 2)
+    trigger(driver, input_id, ...)
+  }
+  cat("EXPECTED 'Min Groups Required' is 2 at the Protein Replicate Filter (S-1)\n")
 }
 compat_make <- function() {
   x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   step("prepare", prepare(x))
-  mid <- NULL
-  if (grepl("-midqc", argument)) step("one Quality Control step, then the folder as it is now", {
-    if (omic == "proteomics") { qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600) } else {
-      qc_tab(x, "", "Intensity Filter"); press(x, id("qc", "intensity-apply_filter"), "Intensity Filter", 300) }
-    probe(x, "midqc"); Sys.sleep(5); mid <- file.path(tempdir(), "mid"); dir.create(mid)
-    stopifnot(all(file.copy(list.files(x$project_root, full.names = TRUE, all.files = TRUE, no.. = TRUE), mid, recursive = TRUE, copy.date = TRUE)))
+  # lipids and metabolites close after their first Quality Control press, "Resolve Duplicates" (in `press`)
+  if (grepl("-midqc", argument) && omic == "proteomics") step("one Quality Control step, then the folder as it is now", {
+    qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600); compat_close_here(x)
   })
   if (grepl("^ckpt", argument)) step("checkpoint", {
     qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600); probe(x, "qvalue")
@@ -285,9 +304,9 @@ compat_make <- function() {
   }
   compat_dump(x, "old"); stop_app(x)
   # the old run above is the reference; what stays behind is the project as it was after the first step
-  if (!is.null(mid)) {
+  if (grepl("-midqc", argument)) {
     unlink(list.files(x$project_root, full.names = TRUE, all.files = TRUE, no.. = TRUE), recursive = TRUE)
-    stopifnot(all(file.copy(list.files(mid, full.names = TRUE, all.files = TRUE, no.. = TRUE), x$project_root, recursive = TRUE, copy.date = TRUE)))
+    stopifnot(all(file.copy(list.files(compat_mid, full.names = TRUE, all.files = TRUE, no.. = TRUE), x$project_root, recursive = TRUE, copy.date = TRUE)))
   }
 }
 compat_from_old <- function() {
@@ -338,8 +357,14 @@ run_case <- function() {
         compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_checks(x, "again", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
         since <- as.numeric(Sys.time()); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_compare(x, "renorm", since); compat_checks(x, "renorm", since); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
-        step(L("import"), { made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE); note(L("design files"), substring(made, nchar(kept) + 2L)); foreign_import(x, dirname(made[!grepl("backup|publication|summary", made)][[1L]]), L("own")) }); compat_answer(x, L("import")); compat_notice(x, "import"); compat_snap(x, L("imported"))
-        if (lane_id == "prot_dia") compat_as_before(x)
+        # the raw files again into the same project, as the notice says, then the saved design. The design folder is put
+        # aside first: the new import writes over the project's own files.
+        saved <- file.path(tempdir(), "saved-design"); dir.create(saved)
+        made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE)
+        file.copy(list.files(dirname(made[!grepl("backup|publication|summary", made)][[1L]]), full.names = TRUE), saved, recursive = TRUE)
+        step(L("import data"), stages$import(x))
+        step(L("import"), foreign_import(x, saved, L("own"))); compat_answer(x, L("import")); compat_notice(x, "import"); compat_snap(x, L("imported"))
+        if (omic == "proteomics") compat_as_before(x)
         step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again")))
         step(L("earlier settings"), compat_options(x)); since <- as.numeric(Sys.time())
         compat_analyse(x, L("again")); compat_compare(x, "reimport", since); compat_checks(x, "reimport", since); compat_snap(x, L("again")); compat_dump(x, L("again"))

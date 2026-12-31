@@ -64,7 +64,7 @@ h$e2e_new_app_driver <- function(case_id, ...) {
   if (startsWith(case, "audit-compat") && !identical(managed$on, TRUE)) {
     ran <- utils::tail(readLines(file.path(probe_dir, "app-loaded.txt")), 1L)
     cat("APP-LOADED", case, ran, "\n")
-    wanted <- if (identical(case, "audit-compat-make")) "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf" else
+    wanted <- if (identical(case, "audit-compat-make")) Sys.getenv("UXVE_OLD", "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf") else
       sub("^old-tree-", "", basename(app_tree))
     if (!grepl(paste0("^", wanted), ran) || !endsWith(trimws(ran), app_tree)) {
       cat("APP-LOADED MISMATCH: the app is not", wanted, "\n")
