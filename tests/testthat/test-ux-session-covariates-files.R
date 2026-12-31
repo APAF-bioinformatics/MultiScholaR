@@ -59,6 +59,16 @@ uxcKept <- function(fixture, loaded) {
 # that the step ran and they are not newer than its save.
 uxcSavedAt <- function(fixture) file.mtime(fixture$archive)
 
+test_that("a session without the covariates step's files restores none and asks nothing where there are none", {
+    uxfShiny()
+    fixture <- uxcSaved(before = FALSE)
+    empty <- uxcEmptyPaths(fixture$paths)
+    loaded <- uxpOpen(empty, uxpHeld(fixture))
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_false(any(file.exists(file.path(empty$protein_qc_dir, uxcNames))))
+    uxcKept(fixture, uxpOpen(fixture$paths, uxpHeld(fixture)))
+})
+
 test_that("an earlier session takes the step's files as its own where it records the step and they are not newer", {
     uxfShiny()
     fixture <- uxcSaved(before = FALSE)
@@ -129,6 +139,8 @@ uxcStep <- function(envir = parent.frame()) {
     k273ExpectSetup(project, "covariates step")
     fixture <- project$fixture
     fixture$norm <- project$norm
+    # the design import writes the design to the workflow data, and the page's export saves it from there
+    fixture$workflow$design_matrix <- k273Quantified()@design_matrix
     fixture
 }
 
@@ -173,8 +185,10 @@ test_that("a session holds the covariates step's files, asks nothing and restore
     expect_identical(uxcThere(empty), names)
     expect_identical(uxcSums(empty, names), uxcSums(fixture$paths, names))
     uxcOwnLoad(fixture)
-    # a changed one is asked about
-    write("another run", file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]]), append = TRUE)
+    # a changed one is asked about, also with a time from before the save
+    changed <- file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]])
+    write("another run", changed, append = TRUE)
+    Sys.setFileTime(changed, file.mtime(fixture$archive) - 60)
     asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
     expect_identical(asked$status, "asked", info = asked$message)
 })
