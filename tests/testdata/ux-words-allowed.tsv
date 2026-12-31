@@ -91,7 +91,7 @@ utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst
 utils_omic_gui_config.R	0.42; controls positional (random rows) before KIT-190	not shown: where a measured number came from
 utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical	not shown: where a measured number came from
 utils_omic_gui_config.R	Export S4 compatibility RDS	kept: a button name, until the owner's wording pass
-utils_workflow_analysis_record.R	a step saved before the app recorded how each step was run	kept: a name that reports and old projects are read by
+utils_workflow_analysis_record.R	a step saved before the app recorded how each step was run	kept: it explains the operation name `legacy` in the record file
 utils_workflow_analysis_record.R	legacy step: 	not shown: a value the record check returns to the code
 utils_workflow_analysis_record.R	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
 utils_workflow_dia_da_validation.R	This file is a peptide checkpoint, but a saved session is ex	kept: the peptide checkpoint

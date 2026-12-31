@@ -850,7 +850,7 @@ reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = F
 #' The source-code fields of study_parameters.txt, only those that hold a value; empty when none does.
 #' @noRd
 reportGitText <- function(numbers) {
-    fields <- c(Branch = "branch", Commit = "commit", "Git Timestamp" = "git_timestamp")
+    fields <- c(Branch = "branch", "Source code id" = "commit", "Git Timestamp" = "git_timestamp")
     values <- lapply(fields, function(field) numbers[[field]])
     values <- values[vapply(values, function(value) length(value) == 1L && reportRecorded(value), logical(1))]
     if (!length(values)) return("")

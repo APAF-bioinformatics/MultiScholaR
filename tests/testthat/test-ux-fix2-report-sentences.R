@@ -438,7 +438,7 @@ test_that("no report prints source-code fields that hold nothing", {
         uxsExpect(printed(list(repository = "MultiScholaR", branch = "N/A", commit = "N/A", git_timestamp = "N/A")),
             info = name, not = c("N/A", "Branch", "Git Timestamp"))
         uxsExpect(printed(list(repository = "MultiScholaR", branch = "main", commit = "abc123", git_timestamp = "N/A")),
-            info = name, has = c("Branch: main", "Commit: abc123"), not = "N/A")
+            info = name, has = c("Branch: main", "Source code id: abc123"), not = "N/A")
     }
 })
 

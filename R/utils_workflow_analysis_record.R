@@ -2376,6 +2376,8 @@ workflowAnalysisRecordTables <- function(record) {
         list(description = step$description, software_sha = step$software$sha, rows = step$dimensions$rows, columns = step$dimensions$columns,
             preceded_by = paste(vapply(step$preceded_by %||% list(), function(p) chr(p$operation), ""), collapse = ", ")))),
         c("order", "state", "description", "operation", "variant", "step_label", "committed_at", "software_sha", "rows", "columns", "preceded_by"))
+    # the headings a reader sees; the record file keeps the names
+    names(steps)[match(c("committed_at", "software_sha"), names(steps))] <- c("Saved at", "Source code id")
     label_of <- function(operation, name) workflowParameterLabels[[operation]][[name]] %||% name
     parameter_rows <- list()
     for (step in record$steps) {
