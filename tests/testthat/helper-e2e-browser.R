@@ -784,10 +784,9 @@ e2e_assert_project_dirs_exist <- function(
 }
 
 e2e_seed_report_template <- function(lane, project_base_dir) {
-  source <- normalizePath(
-    file.path(.e2e_fixture_root(), "report_templates", lane$report_template),
-    mustWork = TRUE
-  )
+  source <- list.files(testthat::test_path("..", "..", "inst", "reports"), recursive = TRUE, full.names = TRUE)
+  source <- source[basename(source) == lane$report_template]
+  stopifnot(length(source) == 1L)
   dest_dir <- file.path(project_base_dir, "scripts", lane$omic_type)
   if (!dir.exists(dest_dir)) {
     dir.create(dest_dir, recursive = TRUE, showWarnings = FALSE)
@@ -1898,11 +1897,16 @@ e2e_run_lipid_da <- function(driver, expected_assays = NULL, timeout = .E2E_BROW
 }
 
 e2e_dump_report <- function(path, route) {
-  connection <- unz(path, "word/document.xml")
-  on.exit(close(connection))
-  paragraphs <- strsplit(paste(readLines(connection, warn = FALSE, encoding = "UTF-8"), collapse = ""), "</w:p>")[[1L]]
-  text <- gsub("<[^>]+>", "", paragraphs)
-  message(paste0("REPORTDUMP ", route, " | ", text[nzchar(text)], collapse = "\n"))
+  cannot <- function(e) message(paste0("REPORTDUMP ", route, " | could not read: ", conditionMessage(e)))
+  tryCatch({
+    if (identical(readBin(path, "raw", 2L), charToRaw("PK"))) {
+      connection <- unz(path, "word/document.xml")
+      on.exit(close(connection))
+      lines <- strsplit(paste(readLines(connection, warn = FALSE, encoding = "UTF-8"), collapse = ""), "</w:p>")[[1L]]
+    } else lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+    text <- gsub("<[^>]+>", "", lines)
+    message(paste0("REPORTDUMP ", route, " | ", text[nzchar(trimws(text))], collapse = "\n"))
+  }, error = cannot, warning = cannot)
 }
 
 e2e_dump_study_parameters <- function(project_base_dir, route) {
