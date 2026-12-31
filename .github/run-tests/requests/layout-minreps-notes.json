@@ -1,0 +1,25 @@
+{
+ "requested_by": "layout: replicate filter note audit items, synthetic data",
+ "label": "layout-minreps-notes",
+ "package_commit": "b3829dc3247d87c80cdfa0259fd2600e1960780f",
+ "base_commit": "1dd68ea8f910fe29945575f368d88ce6b3a361e1",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-qcprot.R",
+  "test-ux-qc-text-1222.R",
+  "test-ux-g129-replicate-filter-groups.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "env": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
