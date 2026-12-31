@@ -395,6 +395,15 @@ run_case <- function() {
         saved <- file.path(tempdir(), "saved-design"); dir.create(saved)
         made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE)
         file.copy(list.files(dirname(made[!grepl("backup|publication|summary", made)][[1L]]), full.names = TRUE), saved, recursive = TRUE)
+        # "-only": 'Import Existing Design' alone, then the notice and the Copy card
+        if (grepl("-only", argument)) {
+          step(L("import design"), foreign_import(x, saved, L("own"))); compat_answer(x, L("import design")); settle(x, 30)
+          go(x, tabs$design); compat_notice(x, "design only"); compat_snap(x, L("design-only"))
+          step(L("only copy"), summarise(x, L("only"), FALSE)); compat_answer(x, L("only")); compat_snap(x, L("only-copy"))
+          page <- as.character(js(x, compat_text_js))
+          cat("CARD", sub("^.*?(2\\. Collect the results)", "\\1", substr(page, 1L, 200000L)), "\n")
+          shot(x, paste0(L("only"), "-card"), "Summary after Copy"); stop_app(x); compat_log(side); next
+        }
         step(L("import data"), { compat_answer_replace(x); stages$import(x) })
         step(L("import"), foreign_import(x, saved, L("own"))); compat_answer(x, L("import")); compat_notice(x, "import"); compat_snap(x, L("imported"))
         if (omic == "proteomics") compat_as_before(x)
