@@ -74,21 +74,34 @@ omicQcSamplesFlagText <- function(outliers) {
         paste(named, collapse = ", "), cutoff), notice), collapse = " ")
 }
 
-#' What the removal would leave a group with, said before it: groups that would keep fewer than two samples. A
-#' warning, never a refusal (S-19).
+#' What the removal would leave a group with, said before it: groups that would keep fewer than two biological samples,
+#' whose comparisons are then not tested. A warning, never a refusal (S-19).
 #' @param design The design. @param sample_id,group_id Its columns. @param chosen The samples to remove.
 #' @return Sentences, or none.
 #' @noRd
 omicQcSamplesGroupWarning <- function(design, sample_id, group_id, chosen) {
     if (!length(chosen) || !all(c(sample_id, group_id) %in% names(design))) return(character())
-    groups <- as.character(design[[group_id]])
-    named <- !is.na(groups) & nzchar(groups)
-    left <- vapply(unique(groups[named & design[[sample_id]] %in% chosen]), function(group)
-        sum(named & groups == group & !design[[sample_id]] %in% chosen), integer(1))
-    low <- left[left < 2L]
-    vapply(names(low), function(group) if (low[[group]] == 0L) sprintf("Group %s will have no samples left.", group) else
-        sprintf("Group %s will have 1 sample. The differential analysis cannot measure the spread within this group.",
-            group), "", USE.NAMES = FALSE)
+    design <- as.data.frame(design)
+    design$group <- as.character(design[[group_id]])
+    named <- !is.na(design$group) & nzchar(design$group)
+    out <- design[[sample_id]] %in% chosen
+    had <- daGroupSizes(design)
+    has <- daGroupSizes(design[!out, , drop = FALSE])
+    sentences <- lapply(unique(design$group[named & out]), function(group) {
+        if (!any(named & !out & design$group == group)) {
+            return(sprintf("Group %s will have no samples left: comparisons that use it will not be tested.", group))
+        }
+        left <- if (group %in% names(has)) has[[group]] else 0L
+        # a design with no replication at all is not a comparison's matter (`daOneSampleGroups`)
+        if (left >= 2L || !any(had >= 2L)) return(NULL)
+        sprintf("Group %s will have %s biological sample: comparisons that use it will not be tested.", group,
+            if (left) "1" else "no")
+    })
+    sentences <- as.character(unlist(sentences))
+    if (length(sentences) && any(had >= 2L) && all(has < 2L)) {
+        sentences <- c(sentences, "No group will keep two biological samples, so no comparison can be tested.")
+    }
+    sentences
 }
 
 #' The words of the removal button with `chosen` samples chosen.

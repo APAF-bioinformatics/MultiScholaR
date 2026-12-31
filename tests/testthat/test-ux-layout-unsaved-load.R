@@ -39,6 +39,9 @@ test_that("the load message names the step that is marked: none done after a fai
     expect_identical(protDaLoadedNextText(TRUE, TRUE, FALSE),
         "Its differential abundance results are shown. Next: open 'Summary and report'.")
     expect_identical(protDaLoadedNextText(FALSE, FALSE, FALSE), "Next: press 'Run differential abundance'.")
+    expect_identical(protDaLoadedNextText(TRUE, FALSE, FALSE, outdated = TRUE, none = TRUE),
+        paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(), ". Next: ",
+            protDaNoComparisonText()))
     for (e in parse(testthat::test_path("test-prot-07b-da-handlers-compat.R"))) {
         if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
     }
@@ -63,6 +66,7 @@ test_that("the load message names the step that is marked: none done after a fai
         r6_current_state_name = "correlation_filtered", r6_complete_states = list(correlation_filtered = obj),
         final_protein_count = 2L, final_sample_count = 2L,
         r6_state_history = "correlation_filtered", design_matrix = obj@design_matrix,
+        contrasts_tbl = data.frame(friendly_names = "A-B"),
         config_list = list(globalParameters = list(workflow_type = "DIA_LIMPA")), current_s4_object = obj),
         file.path(source_dir, "filtered_session_data_latest.rds"))
     # the failed request stays only with the window's own export (a session of another analysis ends it)

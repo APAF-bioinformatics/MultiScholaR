@@ -116,6 +116,26 @@ test_that("lipidomics: every state of the Summary and report page", {
         e2e_wait_for_idle(driver, timeout = 240000L)
         Sys.sleep(10)
         open("lipid-8-after-new-analysis")
+        # the three parts' words as the page shows them
+        parts <- function() vapply(c(save = "part_save", copy = "part_copy", report = "part_report"), function(id) {
+            as.character(driver$get_js(sprintf("(document.getElementById('%s') || {}).textContent || ''",
+                e2e_input_id(omic, "summary", id))))
+        }, character(1))
+        # an identical repeat gives the same results, so everything made from them stands
+        said <- parts()
+        summaryNote("lipid-8-parts", gsub("[[:space:]]+", " ", said))
+        for (part in names(said)) expect_match(said[[part]], "^[[:space:]]*Done", info = part)
+
+        # a cutoff the fit uses alters the results, so the settings, the copy and the report are out of date
+        e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
+        e2e_set_input_and_idle(driver, e2e_input_id(omic, "da", "treat_lfc_cutoff"), 1, timeout = 120000L)
+        e2e_click_da_run(driver, omic, timeout = 240000L)
+        e2e_wait_for_idle(driver, timeout = 240000L)
+        Sys.sleep(10)
+        open("lipid-8b-after-other-settings")
+        said <- parts()
+        summaryNote("lipid-8b-parts", gsub("[[:space:]]+", " ", said))
+        for (part in names(said)) expect_match(said[[part]], "Out of date", fixed = TRUE, info = part)
 
         results <- file.path(e2e_project_base_dir(root, case_id), "results_summary", omic)
         press("save_workflow_args")
@@ -127,12 +147,13 @@ test_that("lipidomics: every state of the Summary and report page", {
     }))
 })
 
-test_that("transcriptomics: the RUVIII export comes first", {
+# RNA to a differential run, then the Summary page; `ruv` is the RUV design chosen before normalisation, NULL for the
+# page's default (no correction).
+summaryTrxJourney <- function(case_id, ruv, page) {
     skip_if(!nzchar(summaryScreensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
     skipWithoutTrxDeclReference()
     dir.create(summaryScreensDir(), showWarnings = FALSE, recursive = TRUE)
-    case_id <- "ux-layout-summary-screens-trx"
     reference <- trxDeclReference("trx_edge_12")
     design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
     root <- tempfile("screens-")
@@ -156,15 +177,33 @@ test_that("transcriptomics: the RUVIII export comes first", {
         helpers$.e2e_trx_qc(driver, timeout)
         e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = timeout)
         e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
+        if (!is.null(ruv)) e2e_choose_ruv_design(driver, omic, ruv, timeout = timeout)
         e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
         e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = timeout)
         e2e_switch_workflow_tab(driver, omic, "de", timeout = timeout)
         e2e_click_testid(driver, "trx-da-run", timeout = timeout)
         e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = timeout)
         e2e_switch_workflow_tab(driver, omic, "summary", timeout = timeout)
+        page(driver, omic, timeout)
+    }))
+}
+
+test_that("transcriptomics: without a correction there is no RUVIII export and the page says why", {
+    summaryTrxJourney("ux-layout-summary-screens-trx-none", NULL, function(driver, omic, timeout) {
+        summaryPage(driver, omic, "trx-0-no-correction")
+        why <- as.character(driver$get_js(sprintf("(document.getElementById('%s') || {}).textContent || ''",
+            e2e_input_id(omic, "summary", "export_not_needed_why"))))
+        summaryNote("trx-0-no-correction", why)
+        expect_true(nzchar(trimws(why)))
+    })
+})
+
+test_that("transcriptomics: the RUVIII export comes first", {
+    summaryTrxJourney("ux-layout-summary-screens-trx", "groups_all_features", function(driver, omic, timeout) {
         summaryPage(driver, omic, "trx-1-export-first")
         e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
-        e2e_wait_for_output_text(driver, e2e_input_id(omic, "summary", "ruviii_status"), "Replicates used: groups of the design", timeout = timeout)
+        e2e_wait_for_output_text(driver, e2e_input_id(omic, "summary", "ruviii_status"),
+            "Replicates used: groups of the design", timeout = timeout)
         summaryPage(driver, omic, "trx-2-exported")
-    }))
+    })
 })

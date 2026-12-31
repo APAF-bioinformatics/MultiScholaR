@@ -389,6 +389,7 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "as a small number of factors so that it does not distort the differential analysis."),
         shiny::uiOutput(ns("ruv_default_note")),
         omicNormRuvDesignRadio(ns, design, design$tables[[1L]]),
+        shiny::uiOutput(ns("ruv_batch_gap")),
         shiny::helpText(class = "ruv-design-apply", shiny::uiOutput(ns("ruv_apply_hint"), inline = TRUE),
             "Choosing alone changes nothing."),
         # KIT-400 (DRAFT, M3a, M3b): what the test uses; the earlier approach is no longer named. With a Skip entry
@@ -646,6 +647,12 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             last <- if (length(ran) == 1L) Find(\(option) identical(option$id, ran),
                 design$tables[[shown_table()$name]]$options)$label
             if (is.null(last)) label else sprintf("%s (last run: %s)", label, last)
+        })
+        output$ruv_batch_gap <- shiny::renderUI({
+            offered <- omicGuiRuvBatchOptionsEnabled() && any(vapply(design$tables[[shown_table()$name]]$options,
+                \(option) option$id %in% c("batch_in_model", "groups_all_features_batch"), NA))
+            text <- if (offered) omicNormRuvBatchGapText(omicsHeadBatchGap(workflowData$state_manager))
+            if (!is.null(text)) shiny::helpText(text)
         })
         output$ruv_search_note <- shiny::renderUI({
             note <- omicNormRuvSearchNote(normData$ruv_design_result, shown_table()$table$features)
@@ -1255,20 +1262,52 @@ omicNormRuvMarkBatchOptions <- function(options, texts, batch, supplied = FALSE)
     })
 }
 
-#' KIT-314, KIT-441. The declaration of the head state's design (`omicBatchDeclaration`), from the state's metadata and design
-#' table only; NULL with the design section off, without a session state or when it cannot be read.
+#' The design table (every row) and slots of the head state, from the state's metadata and design table only; NULL
+#' without a session state or when it cannot be read.
 #' @param manager The bus's state manager.
 #' @noRd
-omicNormRuvHeadBatchDeclaration <- function(manager) {
-    if (!omicGuiRuvBatchOptionsEnabled() || !inherits(manager, "DIAStateAdapter")) return(NULL)
+omicsHeadStateDesign <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     tryCatch(withWorkflowStateScope(manager, function() {
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference)) return(NULL)
         spec <- readWorkflowStateMetadata(manager, reference)$data
-        # VAL-1257: the batch is judged on the ordinary samples, as the run judges it.
-        design <- omicsOrdinaryRows(as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)))
-        omicBatchDeclaration(design, spec$slots$group_id %||% "group")
+        list(design = as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)),
+            slots = spec$slots)
     }), error = function(error) NULL)
+}
+
+#' KIT-314, KIT-441. The declaration of the head state's design (`omicBatchDeclaration`); NULL with the design section off,
+#' without a session state or when it cannot be read.
+#' @param manager The bus's state manager.
+#' @noRd
+omicNormRuvHeadBatchDeclaration <- function(manager) {
+    if (!omicGuiRuvBatchOptionsEnabled()) return(NULL)
+    head <- omicsHeadStateDesign(manager)
+    if (is.null(head)) return(NULL)
+    # VAL-1257: the batch is judged on the ordinary samples, as the run judges it.
+    tryCatch(omicBatchDeclaration(omicsOrdinaryRows(head$design), head$slots$group_id %||% "group"),
+        error = function(error) NULL)
+}
+
+#' The samples without a batch in the head state's design, where others have one; `character(0)` otherwise.
+#' @param manager The bus's state manager.
+#' @noRd
+omicsHeadBatchGap <- function(manager) {
+    head <- omicsHeadStateDesign(manager)
+    if (is.null(head)) return(character(0))
+    omicsBatchGapSamples(omicsOrdinaryRows(head$design), head$slots$sample_id %||% "Run",
+        head$slots$group_id %||% "group")
+}
+
+#' The line under the RUV options where the two batch options are missing because of a partly entered batch.
+#' @param missing The samples without a batch. @return The sentence, or NULL.
+#' @noRd
+omicNormRuvBatchGapText <- function(missing) {
+    if (!length(missing)) return(NULL)
+    # DRAFT wording for the owner.
+    sprintf("The options with batch are not offered: %s %s no batch. Enter it on the Design page and save.",
+        omicsDesignNameList(missing, 10L), if (length(missing) == 1L) "has" else "have")
 }
 
 #' What decides whether the options are shown again: the table's name, the options that cannot be chosen, the selection
@@ -1476,7 +1515,8 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
         if (n > 1L) shiny::tagList(shiny::hr(), ...) else shiny::tagList(...)
     rows <- lapply(assays, function(n) row_of(n,
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
-        shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
+        # `omic-stage-row` (app_ui): three across where each has 250 px, else onto further rows
+        shiny::fluidRow(class = "omic-stage-row", lapply(seq_along(stages), function(i) shiny::column(4,
             # T-4: the third caption follows the run (`omicNormRuvStageHeading`), so it cannot name a correction that did not run
             shiny::tags$small(if (i == 3L) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)), inline = TRUE) else
                 labels[[i]], style = "display: block; text-align: center; white-space: pre-line;"),

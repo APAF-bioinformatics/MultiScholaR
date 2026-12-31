@@ -438,7 +438,8 @@ omicsDesignProgress <- function(facts) {
         "The model formula is empty. Enter one, for example ~ 0 + group."
     }
     list(runs = runs, missing = missing, suggested = suggested, groups = groups, comparisons = NROW(contrasts),
-        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), blocker = blocker)
+        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), unbatched = unbatched,
+        blocker = blocker)
 }
 
 #' The three parts a design needs, in the order to work through them, each with its word and what is still missing,
@@ -448,7 +449,6 @@ omicsDesignProgress <- function(facts) {
 #' @noRd
 omicsDesignStepList <- function(facts, progress) {
     design <- facts$design
-    proteomics <- identical(facts$omic, "proteomics")
     comparisons <- NROW(facts$contrasts)
     counts <- table(factor(design$group[match(progress$runs, design$Run)], levels = progress$groups))
     reps <- sum(!is.na(design$tech_reps[!design$Run %in% facts$removed]))
@@ -464,13 +464,11 @@ omicsDesignStepList <- function(facts, progress) {
                 length(progress$missing), omicsDesignNameList(progress$missing, 10L)), ".",
                 if (length(counts)) paste0(" Groups: ", paste(sprintf("%s (%d)", names(counts), as.integer(counts)),
                     collapse = ", "), "."))),
-        step("Contrasts", "3 Comparisons", if (comparisons) "done" else if (proteomics) "optional" else "wait",
+        step("Contrasts", "3 Comparisons", if (comparisons) "done" else "wait",
             if (comparisons) {
                 paste0(sprintf("Comparisons: %d.", comparisons), if (length(progress$uncompared)) {
                     paste0(" Groups without a comparison: ", omicsDesignNameList(progress$uncompared), ".")
                 })
-            } else if (proteomics) {
-                "Comparisons: 0. Without comparisons, every pair of groups is compared."
             } else paste0("Comparisons: 0. Differential ",
                 if (identical(facts$omic, "transcriptomics")) "expression" else "abundance",
                 " needs at least one comparison.")),
@@ -599,9 +597,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     output[[id("design_steps")]] <- shiny::renderUI({
         value <- page()
         if (identical(value$state, "not_ready")) return(NULL)
-        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()),
-            omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
-                laterFailed = is.null(behind()) && isTRUE(refusal()$stored)))
+        saved_line <- omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
+            laterFailed = is.null(behind()) && isTRUE(refusal()$stored))
+        # an imported design saved with a batch for some samples only: the line says both, as the card does
+        if (identical(value$state, "done") && length(progress()$unbatched)) {
+            saved_line <- paste(saved_line, "The batch is not complete.")
+        }
+        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()), saved_line)
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()
@@ -613,8 +615,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
                 "The design was saved; a step after saving failed" else "The design was not saved",
                 body = shiny::p(refusal()$text)))
         }
-        if (identical(value$state, "done")) omicResultCard("done",
-            headline = omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl))
+        if (!identical(value$state, "done")) return(NULL)
+        headline <- omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl)
+        # an imported design can hold a batch for some samples only, which Save Design refuses: it is not said saved
+        if (length(value$progress$unbatched)) {
+            return(omicResultCard("attention", headline = sub("^Design saved", "Design in use", headline)))
+        }
+        omicResultCard("done", headline = headline)
     })
     page
 }

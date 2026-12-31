@@ -34,6 +34,9 @@ finalPage <- function(driver, omic, tab, name) {
 finalJourney <- function(case_id, code, options = list()) {
     skip_if(!nzchar(finalScreensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
+    # MULTISCHOLAR_SCREENS_ONLY names one case (such as ux-final-lipid) to take its pictures alone
+    only <- Sys.getenv("MULTISCHOLAR_SCREENS_ONLY")
+    skip_if(nzchar(only) && !identical(only, case_id), "MULTISCHOLAR_SCREENS_ONLY names another case")
     dir.create(finalScreensDir(), showWarnings = FALSE, recursive = TRUE)
     project <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
     app <- local({
@@ -142,6 +145,29 @@ test_that("metabolomics: the pages", {
         e2e_wait_for_step_status(driver, "metabolomics", "differential_analysis", "complete", timeout = 600000L)
         for (page in names(finalPages)) finalPage(driver, "metabolomics", finalPages[[page]],
             paste("metab", page, sep = "-"))
+    })
+})
+
+test_that("lipidomics: the pages", {
+    case_id <- "ux-final-lipid"
+    finalJourney(case_id, function(driver, root) {
+        lane <- read_e2e_manifest()[["lipid_canonical"]]
+        e2e_wait_for_selector(driver, "tile-lipidomics", timeout = 60000L)
+        e2e_select_omics(driver, "lipidomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "lipid-tab-import", timeout = 60000L)
+        e2e_upload_lane_inputs(driver, lane)
+        e2e_click_process_import(driver, "lipidomics")
+        e2e_wait_for_step_status(driver, "lipidomics", "setup_import", "complete", timeout = 180000L)
+        e2e_complete_lipid_design_from_manifest(driver, lane, timeout = 180000L)
+        e2e_run_lipid_qc_finalize(driver, timeout = 600000L)
+        e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 600000L)
+        e2e_run_lipid_normalization_export(driver, timeout = 600000L)
+        e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 600000L)
+        e2e_run_lipid_da(driver, timeout = 600000L)
+        e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 600000L)
+        for (page in names(finalPages)) finalPage(driver, "lipidomics", finalPages[[page]],
+            paste("lipid", page, sep = "-"))
     })
 })
 

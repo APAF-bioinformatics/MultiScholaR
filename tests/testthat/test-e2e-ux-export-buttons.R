@@ -51,6 +51,34 @@ library(testthat)
   text
 }
 
+# Every file of the project with its digest: a refused press leaves it as it was.
+.uxf_files <- function(root) {
+  files <- sort(list.files(root, recursive = TRUE, all.files = TRUE, full.names = TRUE))
+  stats::setNames(unname(tools::md5sum(files)), files)
+}
+
+# An Export button that cannot work yet is off, with its reason beside it, said once. A press forced past the page is
+# refused by the app, under the button, and writes nothing.
+.uxf_off_and_refused <- function(driver, omic, button, sentence, refusal, root) {
+  id <- e2e_input_id(omic, "norm", button)
+  quoted <- jsonlite::toJSON(id, auto_unbox = TRUE)
+  e2e_wait_for_input_id(driver, id, timeout = 120000L)
+  why <- function() paste(driver$get_js(sprintf(paste0("(function(){var w=document.querySelector('[data-omic-why=\"' + %s + '\"]');",
+    " return w && w.offsetParent !== null ? w.textContent.trim() : '';})()"), quoted)), collapse = "")
+  expect_identical(e2e_read_until(why, function(x) identical(x, sentence), 60000L), sentence)
+  expect_true(driver$get_js(sprintf(paste0("(function(){var b=document.getElementById(%s);",
+    " return !!b && b.offsetParent !== null && (b.disabled || b.classList.contains('disabled'));})()"), quoted)))
+  expect_equal(driver$get_js(sprintf("document.body.innerText.split(%s).length - 1",
+    jsonlite::toJSON(sentence, auto_unbox = TRUE))), 1)
+  cat("UXF", omic, "button off:", sentence, "\n")
+  before <- .uxf_files(root)
+  # A button that is off takes no click: the press is sent to the app directly.
+  driver$run_js(sprintf("Shiny.setInputValue(%s, 999999, {priority: 'event'});", quoted))
+  expect_match(.uxf_line(driver, omic, button), refusal, fixed = TRUE)
+  e2e_wait_for_idle(driver, timeout = 120000L)
+  expect_identical(.uxf_files(root), before)
+}
+
 .uxf_start <- function(case_id, omic, envir = parent.frame()) {
   project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
@@ -107,8 +135,9 @@ library(testthat)
     expect_s3_class(early, "error")
     expect_no_error(.uxf_wait_note(driver, "Press 'Apply Correlation Filter' or 'Skip the correlation filter"))
 
-    e2e_click_input_id(driver, norm("export_filtered_session"), timeout = 120000L)
-    expect_match(.uxf_line(driver, "proteomics", "export_filtered_session"), "has not been applied or skipped", fixed = TRUE)
+    .uxf_off_and_refused(driver, "proteomics", "export_filtered_session",
+      "Export Filtered Data Session is off. Apply or skip the correlation filter first.",
+      "has not been applied or skipped", app$base)
 
     e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 120000L)
     e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = 120000L)
@@ -277,9 +306,8 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 120000L)
     e2e_switch_workflow_tab(driver, "lipidomics", "norm", timeout = 120000L)
     e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = 120000L)
-    export <- e2e_input_id("lipidomics", "norm", "export_session")
-    e2e_click_input_id(driver, export, timeout = 120000L)
-    expect_match(.uxf_line(driver, "lipidomics", "export_session"), "no normalised data", fixed = TRUE)
+    .uxf_off_and_refused(driver, "lipidomics", "export_session",
+      "Export Normalised Data is off. Run the normalisation first.", "no normalised data", app$base)
     e2e_run_lipid_normalization_export(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 240000L)
     expect_false(.uxf_line_stands(driver, "lipidomics", "export_session"), info = "the line is gone after the export")
@@ -312,7 +340,7 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
   })
 })
 
-test_that("UXF metabolomics: an early Export press is answered under the button", {
+test_that("UXF metabolomics: Export is off before the run, and a forced press is answered under the button", {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["metab_lc"]]
   case_id <- "UXF-metab"
@@ -329,12 +357,12 @@ test_that("UXF metabolomics: an early Export press is answered under the button"
     e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 240000L)
     e2e_switch_workflow_tab(driver, "metabolomics", "norm", timeout = 120000L)
     e2e_wait_for_selector(driver, "metab-tab-norm", timeout = 120000L)
-    e2e_click_input_id(driver, e2e_input_id("metabolomics", "norm", "export_session"), timeout = 120000L)
-    expect_match(.uxf_line(driver, "metabolomics", "export_session"), "no normalised data", fixed = TRUE)
+    .uxf_off_and_refused(driver, "metabolomics", "export_session",
+      "Export Normalised Data is off. Run the normalisation first.", "no normalised data", app$base)
   })
 })
 
-test_that("UXF transcriptomics: an early Export press is answered under the button", {
+test_that("UXF transcriptomics: Export is off before the run, and a forced press is answered under the button", {
   skip_if_no_e2e_browser()
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
@@ -351,7 +379,7 @@ test_that("UXF transcriptomics: an early Export press is answered under the butt
     e2e_wait_for_step_status(driver, "transcriptomics", "setup_import", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
     e2e_wait_for_selector(driver, "trx-tab-norm", timeout = timeout)
-    e2e_click_input_id(driver, e2e_input_id("transcriptomics", "norm", "export_session"), timeout = timeout)
-    expect_match(.uxf_line(driver, "transcriptomics", "export_session"), "no normalised data", fixed = TRUE)
+    .uxf_off_and_refused(driver, "transcriptomics", "export_session",
+      "Export Normalised Data is off. Run the normalisation first.", "no normalised data", app$base)
   })
 })
