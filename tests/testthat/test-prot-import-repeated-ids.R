@@ -101,3 +101,26 @@ test_that("nothing that works today is refused", {
     expect_no_error(refuseProtImportRepeatedIds(repeatedMaxQuant(blanks), "maxquant", mixedSpeciesFasta = TRUE))
     expect_no_error(refuseProtImportRepeatedIds(list(data_type = "peptide"), "diann"))
 })
+
+test_that("a refused Save Design shows the sentence, not the general failure text", {
+    notes <- character()
+    testthat::local_mocked_bindings(persistProtDesignBuilderArtifacts = function(...) invisible(NULL),
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+        notes <<- c(notes, as.character(ui))
+        invisible(NULL)
+    }, .package = "shiny")
+    read <- repeatedMaxQuant(twice)
+    bus <- new.env()
+    bus$state_manager <- list(workflow_type = "LFQ")
+    bus$data_cln <- as.data.frame(read$data)
+    bus$column_mapping <- read$column_mapping
+    design <- data.frame(Run = repeatedRuns, group = c("A", "A", "B", "B"), replicates = c(1L, 2L, 1L, 2L))
+    bus$design_matrix <- design
+    saved <- suppressMessages(runProtDesignBuilderSaveFlow(
+        results = list(design_matrix = design, contrasts_tbl = NULL, config_list = list()),
+        workflowData = bus, experimentPaths = list(source_dir = withr::local_tempdir()), session = NULL))
+    expect_false(saved)
+    expect_identical(notes, paste("This file lists the same protein ID on more than one row (for example P00002,",
+        "on 2 rows).", tail_text))
+})

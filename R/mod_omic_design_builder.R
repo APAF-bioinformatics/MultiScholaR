@@ -795,9 +795,9 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
 #' in the R log (`logOmicsDesignSaveError`).
 #' @noRd
 omicsDesignSaveFailureText <- function(cond = NULL) {
-    # A design file that could not be written says which, and what to do.
+    # A design file that could not be written, or a table listing a protein ID twice, says which, and what to do.
     for (at in list(cond, cond$original)) {
-        if (inherits(at, "omics_design_set_not_written")) return(conditionMessage(at))
+        if (inherits(at, c("omics_design_set_not_written", "prot_import_repeated_id"))) return(conditionMessage(at))
     }
     paste("Error saving design matrix results: the design was not saved, and any design saved before is still in use.",
         "The details are in the log. Try saving again; if it fails again, restart the app.")
