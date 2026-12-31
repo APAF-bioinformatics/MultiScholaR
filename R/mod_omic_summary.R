@@ -646,8 +646,12 @@ omicSummaryRetireReport <- function(output, values) {
 #' The number of files the copy's `optional` records name: one record can name several (`files`, `missing_files`).
 #' @noRd
 omicSummaryNotCopiedCount <- function(optional) {
-    sum(vapply(optional, function(failure)
-        max(1L, length(unique(as.character(failure$files %||% failure$missing_files)))), integer(1)))
+    sum(vapply(optional, function(failure) {
+        files <- as.character(failure$files %||% failure$missing_files)
+        # one figure left in two earlier runs' folders is one figure
+        if (identical(failure$type, "earlier_run_figures")) files <- basename(files)
+        max(1L, length(unique(files)))
+    }, integer(1)))
 }
 
 #' KIT-339 (T05): the files that could not be copied, counted and named (DRAFT wording).
@@ -655,15 +659,19 @@ omicSummaryNotCopiedCount <- function(optional) {
 #' @return A string.
 #' @noRd
 omicSummaryNotCopiedText <- function(optional) {
+    # figures of an earlier run were not tried, so they are said apart from the files that could not be copied
+    earlier <- vapply(optional, function(failure) identical(failure$type, "earlier_run_figures"), logical(1))
+    if (any(earlier)) {
+        return(paste(c(if (!all(earlier)) omicSummaryNotCopiedText(optional[!earlier]),
+            omicSummaryEarlierFiguresText(optional[earlier])), collapse = " "))
+    }
     # a record without a display name is named by its file or step (`source`, `path`, `type`)
     names <- vapply(optional, function(failure) {
         label <- failure$display_name %||% basename(as.character(failure$source %||% failure$path %||% "")[1L])
         if (!nzchar(label)) label <- as.character(failure$type %||% "a file")[1L]
         written <- as.character(failure$files %||% character())
         if (!length(written)) return(as.character(label)[1L])
-        sprintf("%s (%s)", as.character(label)[1L], paste(vapply(unique(dirname(written)), function(folder)
-            paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
-            collapse = "; "))
+        sprintf("%s (%s)", as.character(label)[1L], omicSummaryFilesByFolder(written))
     }, character(1))
     count <- omicSummaryNotCopiedCount(optional)
     text <- sprintf("%d %s could not be copied: %s.", count, if (count == 1L) "file" else "files",
@@ -690,6 +698,28 @@ omicSummaryNotCopiedText <- function(optional) {
     if (no_figure) text <- paste(text, "To include it, apply or skip the correlation filter again on the Normalisation tab,",
         "then run the differential analysis again.")
     text
+}
+
+#' File names with the folder each is in: "a, b in F1; a in F2".
+#' @noRd
+omicSummaryFilesByFolder <- function(files) {
+    paste(vapply(unique(dirname(files)), function(folder)
+        paste(paste(basename(files[dirname(files) == folder]), collapse = ", "), "in", folder), character(1)),
+        collapse = "; ")
+}
+
+#' The figures of earlier app runs that are left out, with their folders (DRAFT wording).
+#' @param records The `earlier_run_figures` records.
+#' @return A string.
+#' @noRd
+omicSummaryEarlierFiguresText <- function(records) {
+    files <- unlist(lapply(records, function(record) record$files))
+    count <- omicSummaryNotCopiedCount(records)
+    words <- if (count == 1L) c("figure was", "It was", "it belongs", "it belongs", "it") else
+        c("figures were", "They were", "they belong", "they belong", "them")
+    sprintf(paste("%d %s not copied. %s made in an earlier run of the app, and the project does not record whether",
+        "%s to this analysis: %s. Check that %s to this analysis before using %s."), count, words[1L], words[2L],
+        words[3L], omicSummaryFilesByFolder(files), words[4L], words[5L])
 }
 
 #' KIT-339 (T05): the copy's part of the session summary's status line: OK, a warning with the count of files not

@@ -1378,7 +1378,10 @@ app_server <- function(input, output, session) {
         shiny::tags$button(type = "button", class = "close", `data-dismiss` = "alert", `aria-label` = "Close", "\u00d7"),
         text
       )
-      if (!identical(status$setup_import, "complete")) return(note(reopenedProjectText(omic, paths)))
+      # 'Import Existing Design' restores the data and completes the design step, and leaves the import step pending
+      if (!identical(status$setup_import, "complete") && !identical(status$design_matrix, "complete")) {
+        return(note(reopenedProjectText(omic, paths)))
+      }
       # Later steps replace files of the earlier project: with nothing exported to load, say so until the design is saved.
       keep <- reopenedProjectKeepText(omic, paths)
       shiny::req(keep, !identical(status$design_matrix, "complete"))

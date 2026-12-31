@@ -1215,6 +1215,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         }
         if (length(unheld)) optional <- c(optional, list(list(type = "enrichment_missing",
             display_name = sprintf("Enrichment results (%s)", paste(unheld, collapse = ", ")), missing_files = unheld)))
+        optional <- c(optional, workflowSummaryEarlierFigures(paths, omicType))
         if (length(required) > 0L) {
             stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
                 "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),
@@ -1304,6 +1305,26 @@ workflowSummaryDueFailures <- function(failures, workflowData, omicType) {
     notDue <- workflowSummaryNotDue(workflowData, omicType)
     if (!length(notDue) || !is.list(failures)) return(failures)
     Filter(function(failure) !any(startsWith(as.character(failure$display_name %||% "")[1L], notDue)), failures)
+}
+
+#' The filtering grid figures of earlier app runs that the copy leaves out. It takes the grids of this run's time folder
+#' only, and the project does not record which analysis an older grid belongs to, so they are named and not copied.
+#' Lipids and metabolites only: no other omic's copy takes grids from the time folder.
+#' @param paths `project_dirs[[omicType]]` (`qc_dir`, `time_dir`).
+#' @param omicType The omic.
+#' @return No record, or a list holding one `earlier_run_figures` record (`files`, `display_name`).
+#' @noRd
+workflowSummaryEarlierFigures <- function(paths, omicType) {
+    if (!omicType %in% c("lipidomics", "metabolomics") || !length(paths$qc_dir) || !length(paths$time_dir)) {
+        return(list())
+    }
+    grids <- function(folders) list.files(folders, pattern = "_combined_plots\\.png$", full.names = TRUE)
+    older <- sort(list.dirs(paths$qc_dir, recursive = FALSE))
+    older <- older[basename(older) != basename(paths$time_dir)]
+    files <- grids(older)
+    files <- files[!basename(files) %in% basename(grids(paths$time_dir))]
+    if (!length(files)) return(list())
+    list(list(type = "earlier_run_figures", files = files, display_name = "Figures of an earlier run"))
 }
 
 #' Whether one of the copy's failure records concerns a combined results workbook (A108-04): a DA or enrichment table

@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Lipids and metabolites, Copy to Publication Directory: filtering figures made in an earlier run of the app (for example, before the project was reopened) are now named on the card with their folder; they are not copied, because the project does not record which analysis they belong to. Before, they were left out without a word.
+* DRAFT WORDING FOR THE OWNER. Reopened project: the note "Your earlier steps do not open by themselves ..." also goes away after "Import Existing Design", which restores the data and the design; it stayed and asked you to import over them.
 * DRAFT WORDING FOR THE OWNER. Long group names are readable: a heat map title that would be cut off is wrapped, on screen and in the files of "Save Heatmap"; an RNA normalisation figure title that would be cut off (for example "after TMM (no unwanted variation removed)") goes onto a second line; a long name wraps inside its comparison list; and the three normalisation figures move onto a second row on narrow screens instead of shrinking. No value changes.
 * DRAFT WORDING FOR THE OWNER. A batch, plate or plex entered for some samples only (from an imported design): the Normalisation page says why the options with batch are missing and the Differential analysis page that batch is not in the model, both naming the samples; the Design page heads such a design "Design in use", not "Design saved".
 * DRAFT WORDING FOR THE OWNER. Metabolites and proteins: when a sample has no value in a column of the model formula (for example no batch), "Run differential abundance" is off and says which sample and column, as for lipids; before, the page read "Ready" and the press was refused.
