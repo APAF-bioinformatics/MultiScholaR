@@ -48,7 +48,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) loc
     expect_true(any(grepl("^0[.]9[.]2.*has this change: FALSE", version)))
     .uxb_session(project, function(app) {
       said <- .uxb_load(app)
-      expect_match(said, "Session loaded successfully", fixed = TRUE)
+      expect_match(said, .uxb_loaded)
       expect_identical(.uxr_box(app), .uxb_first)
       .uxr_go_da(app)
       Sys.sleep(5)

@@ -33,8 +33,10 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 # Runs `steps(app)` in a new app session on the project, then closes it. `old`: with the earlier version's library.
 .uxb_session <- function(project, steps, old = FALSE) {
   if (old) {
+    if (!nzchar(Sys.getenv("UXB1_VERSION"))) stop("UXB1_VERSION is not set: the old app could not say what it is")
+    unlink(Sys.getenv("UXB1_VERSION"))
     withr::local_libpaths(project$old, action = "prefix")
-    withr::local_envvar(MULTISCHOLAR_E2E_INSTALLED = "1")
+    withr::local_envvar(UXB1_OLD_APP_LIB = project$old)
   }
   project$sessions <- project$sessions + 1L
   reuse <- project$sessions > 1L
@@ -51,6 +53,12 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   Sys.sleep(3)
   app <- list(driver = driver, omic = "proteomics", label = paste(project$name, project$lane_id, project$sessions),
     source_dir = file.path(e2e_project_base_dir(project$root, "uxb"), "scripts", "proteomics"))
+  if (old) {
+    # first in every old session, before anything is done in it: what the app process says it loaded
+    ran <- if (file.exists(Sys.getenv("UXB1_VERSION"))) readLines(Sys.getenv("UXB1_VERSION")) else character()
+    cat("UXB1", app$label, "OLD APP:", if (length(ran)) ran else "nothing written", "\n")
+    if (!any(grepl("^0[.]9[.]2 commit d53c93f6.*has this change: FALSE$", ran))) stop("the old app is not v0.9.2")
+  }
   e2e_with_failure_artifacts(driver, app$label, {
     .uxb_cache(project)
     steps(app)

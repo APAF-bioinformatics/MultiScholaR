@@ -67,6 +67,33 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
   launch_surface <- match.arg(launch_surface)
   project_dir <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
 
+  # An earlier version's app (uxb1-lanes.R): the installed package of the library UXB1_OLD_APP_LIB names. The app process
+  # itself checks what it loaded and does not start when that is not v0.9.2; the line it writes to UXB1_VERSION is read
+  # back by the journey. Without this the session would be made by the version under test.
+  old_lib <- Sys.getenv("UXB1_OLD_APP_LIB")
+  if (launch_surface == "run_app" && nzchar(old_lib)) return(local({
+    app_project_dir <- project_dir
+    lib <- old_lib
+    proof <- Sys.getenv("UXB1_VERSION")
+    panel <- !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")
+    function() {
+      setwd(app_project_dir)
+      options(multischolar.test_mode = TRUE, MultiScholaR.ruv_design_panel = panel)
+      library(MultiScholaR, lib.loc = lib)
+      version <- as.character(utils::packageVersion("MultiScholaR"))
+      path <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
+      commit <- paste(readLines(file.path(lib, "E2E_COMMIT")), collapse = "")
+      # a function this version has and v0.9.2 does not: the version number alone is the same in both
+      new <- exists("reopenedProtDaFormula", asNamespace("MultiScholaR"))
+      line <- paste(version, "commit", commit, "at", path, "| has this change:", new)
+      cat(line, "\n", sep = "", file = proof, append = TRUE)
+      if (version != "0.9.2" || !startsWith(commit, "d53c93f6") || new || !startsWith(path, normalizePath(lib))) {
+        stop("the old app is not v0.9.2: ", line)
+      }
+      MultiScholaR::run_app(test_mode = TRUE)
+    }
+  }))
+
   switch(
     launch_surface,
     # KIT-134 P5: with MULTISCHOLAR_E2E_INSTALLED=1 the lanes drive the installed package (the bundle's),

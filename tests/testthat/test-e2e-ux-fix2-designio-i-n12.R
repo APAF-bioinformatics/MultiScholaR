@@ -228,7 +228,7 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   .uxb_session(project, function(app) {
     said <- .uxb_load(app)
     seen$said <- said
-    seen$opened <- !grepl("Error loading session", said, fixed = TRUE)
+    seen$opened <- !grepl(.uxb_failed, said)
     cat("UXB1", app$label, "opened:", seen$opened, "|", substr(said, 1L, 500L), "\n")
     if (!seen$opened) return(invisible(NULL))
     .uxr_go_da(app)
@@ -287,7 +287,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
         said <- .uxb_load(app)
         if (!nzchar(differs)) {
           # the lasting notice comes only with a load that succeeded; the success message goes away by itself
-          expect_false(grepl("Error loading session", said, fixed = TRUE))
+          expect_false(grepl(.uxb_failed, said))
           expect_match(said, "saved by an earlier version", fixed = TRUE)
           published <- .uxf_groups(.uxb_copy(project, app))
           cat("UXB1", app$label, "published design equals fitted:", identical(published, project$fitted), "\n")
@@ -305,7 +305,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       if (case %in% c("swapped", "renamed", "removed")) .uxb_session(project, function(app) {
         own <<- .uxf_import_own(project, app, case)
       })
-      expect_match(seen$said, "Error loading session", fixed = TRUE)
+      expect_match(seen$said, .uxb_failed)
       expect_match(seen$said, paste0("differs from the session's design in its ", differs), fixed = TRUE)
       expect_match(seen$said, "new, empty project", fixed = TRUE)
       expect_true(seen$unchanged)
