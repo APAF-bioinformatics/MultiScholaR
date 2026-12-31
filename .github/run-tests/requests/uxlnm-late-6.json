@@ -1,0 +1,48 @@
+{
+  "requested_by": "ux layout, Normalisation page: final head merged with the newest layout branch (replaces late-5); synthetic data",
+  "label": "uxlnm-late-6",
+  "package_commit": "ef0f3a4e6587d30c8d2c73466bdc789a5bec8b7c",
+  "base_commit": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-qc-gate.R",
+    "test-ux-layout-norm-reason.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-late.R",
+    "test-ux-layout-norm-late-parameters.R",
+    "test-ux-layout-norm-late-ruv.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit129-run-path.R",
+    "test-e2e-ux-layout-norm-ruv.R",
+    "test-e2e-ux-layout-norm-left-out.R",
+    "test-page-frame.R",
+    "test-ux-layout-comparisons-done.R",
+    "test-ux-layout-da-page.R",
+    "test-ux-layout-enrich-page.R",
+    "test-ux-layout-import-page.R",
+    "test-ux-layout-outdated.R",
+    "test-ux-layout-qc-page.R",
+    "test-ux-layout-qc-states.R",
+    "test-ux-layout-qcprot.R",
+    "test-ux-layout-summary-page.R",
+    "test-ux-layout-unsaved-load.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
