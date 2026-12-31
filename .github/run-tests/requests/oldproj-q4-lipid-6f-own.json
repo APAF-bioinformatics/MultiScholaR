@@ -1,0 +1,42 @@
+{
+ "requested_by": "layout old-session questions: oldproj-q4-lipid-6f-own, synthetic data",
+ "label": "oldproj-q4-lipid-6f-own",
+ "package_commit": "8da7f0a21908f72bc9d231f12d9becbf0658ee37",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "UXVE_NEW": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-compat",
+    "lipid_canonical",
+    "session-panel-wide-dups"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/oldproj-q4-lipid-6f-own",
+    "UXVE_NEW": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+    "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+   },
+   "out": "ux-out/oldproj-q4-lipid-6f-own",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+   "timeout_minutes": 270
+  }
+ ]
+}
