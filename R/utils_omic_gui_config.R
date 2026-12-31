@@ -3718,7 +3718,7 @@ omicGuiTrxDa <- function() {
 #' handlers (D4; the core's, utils_workflow_trx_norm.R, from mod_trx_norm.R:57-64, :130-187, :191-207). The stage grid:
 #' the one count table (mod_trx_norm.R:219), the file stem `trx` and the stage prefixes (:222-223), and the
 #' registrars' default of two assay rows (:221-224, P-21). No pre-QC on tab entry: the shell calls trx's server
-#' without `selected_tab` (mod_omic_workflow.R:214). No ITSD, correlation-filter tab or export panel (D7).
+#' without `selected_tab` (mod_omic_workflow.R:214). No ITSD or correlation-filter tab (D7); the session export is the panel below (VAL-1254).
 #' @noRd
 omicGuiTrxNorm <- function() {
     list(module_id = "norm",
