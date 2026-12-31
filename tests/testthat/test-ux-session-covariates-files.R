@@ -229,3 +229,11 @@ test_that("an earlier run's search table that cannot be removed is named, the st
     uxcOwnLoad(fixture)
     expect_false(basename(table) %in% uxcCopied(fixture, "left"))
 })
+
+test_that("steps that cannot be read are not taken as no covariates step: the export fails", {
+    unreadable <- list(getHistory = function() stop("the steps could not be read"))
+    expect_error(protSessionRuvStepInTable(unreadable), "the steps could not be read", fixed = TRUE)
+    expect_error(protSessionRuvFilesHeld(unreadable, list()), "the steps could not be read", fixed = TRUE)
+    expect_true(protSessionRuvStepInTable(list(getHistory = function() list("normalized", "ruv_covariates"))))
+    expect_false(protSessionRuvStepInTable(list(getHistory = function() list("normalized", "correlation_filtered"))))
+})
