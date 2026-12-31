@@ -174,6 +174,21 @@ press <- function(x, id, label = id, seconds = 300) {
   if (grepl(" copy$", label)) compat_answer(x, label) # the copy's question, when it asks before moving files aside
   invisible(value)
 }
+# A press the app must refuse with these words, leaving every project file as it was: a CHECK, and a FAIL if it is not
+# refused, is refused for another reason or a file changed.
+compat_refused <- function(x, id, label, words) {
+  hashes <- function() {
+    files <- list.files(file.path(x$project_root, c("results", "results_summary", "scripts")), recursive = TRUE, full.names = TRUE, all.files = TRUE)
+    tools::md5sum(files[!grepl("[.]log$", files)])
+  }
+  before <- hashes()
+  value <- compat_press(x, id, label, 300)
+  refused <- grep("notification-error", unlist(value$seen$messages), value = TRUE)
+  after <- hashes()
+  if (!isTRUE(value$control$found) || !any(grepl(words, refused, fixed = TRUE))) compat_fail("CHECK", label, "not refused as expected:", substr(paste(refused, collapse = " "), 1L, 300L))
+  if (!identical(before, after)) compat_fail("CHECK", label, "files changed:", paste(utils::head(unique(c(names(before)[!names(before) %in% names(after) | before != after[names(before)]], setdiff(names(after), names(before)))), 6L), collapse = ", "))
+  if (any(grepl(words, refused, fixed = TRUE)) && identical(before, after)) cat("CHECK", label, "refused as expected;", length(before), "files unchanged\n")
+}
 compat_mid <- file.path(tempdir(), "mid")
 # the project folder as it is on disk now: what a user who closes the app here is left with
 compat_close_here <- function(x) {
@@ -408,7 +423,12 @@ run_case <- function() {
         if (grepl("-only", argument)) {
           step(L("import design"), foreign_import(x, saved, L("own"))); compat_answer(x, L("import design")); settle(x, 30)
           go(x, design_tab); compat_notice(x, "design only"); compat_snap(x, L("design-only"))
-          step(L("only copy"), summarise(x, L("only"), FALSE)); compat_answer(x, L("only")); compat_snap(x, L("only-copy"))
+          # nothing is normalised or analysed here: Save and Copy must be refused, and change no file
+          step(L("only copy"), {
+            go(x, tabs$summary); set(x, id("summary", "experiment_label"), x$label); set(x, id("summary", "description"), "Verifier E")
+            compat_refused(x, id("summary", "save_workflow_args"), L("only save arguments"), "No normalisation has been run in this session")
+            compat_refused(x, id("summary", "copy_to_publication"), L("only copy"), "no differential analysis of this session made")
+          }); compat_snap(x, L("only-copy"))
           page <- as.character(js(x, compat_text_js))
           cat("CARD", sub("^.*?(2\\. Collect the results)", "\\1", substr(page, 1L, 200000L)), "\n")
           shot(x, paste0(L("only"), "-card"), "Summary after Copy"); stop_app(x); compat_log(side); next
