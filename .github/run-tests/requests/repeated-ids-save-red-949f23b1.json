@@ -1,0 +1,31 @@
+{
+  "requested_by": "layout lane: fail-first, Save Design text test on 1f6102bd",
+  "label": "repeated-ids-save-red-949f23b1",
+  "package_commit": "949f23b18c961f94fce98a4e5ebd8563964728fc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-import-repeated-ids.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-session-refresh.R": 120,
+    "test-e2e-ux-fix2-session-reopen.R": 120,
+    "test-omic-da-module.R": 90,
+    "test-kit243-summary-current-outputs.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
