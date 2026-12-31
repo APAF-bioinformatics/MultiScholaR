@@ -1,0 +1,41 @@
+{
+  "requested_by": "layout: Integration pictures from int-07 and step rows, pictures branch; synthetic data",
+  "label": "layout-screens-integration8",
+  "package_commit": "0ce1955bd49e141b1d0182b44cd471a6a1eb5e47",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-step-row-run.R",
+      "args": [],
+      "env": {},
+      "timeout_minutes": 30,
+      "out": "layout-step-rows"
+    },
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_INT_SCREENS_FROM": "int-07"
+      },
+      "timeout_minutes": 150,
+      "out": "layout-screens-integration"
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
