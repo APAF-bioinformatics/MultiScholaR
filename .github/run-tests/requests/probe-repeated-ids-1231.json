@@ -1,0 +1,31 @@
+{
+  "requested_by": "layout lane: repeated protein ID questions (testers' version 6fec0c6c)",
+  "label": "probe-repeated-ids",
+  "package_commit": "96d217b9aa56d05ee805b403e6f33656743d115f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-probe-repeated-ids.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-session-refresh.R": 120,
+    "test-e2e-ux-fix2-session-reopen.R": 120,
+    "test-omic-da-module.R": 90,
+    "test-kit243-summary-current-outputs.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
