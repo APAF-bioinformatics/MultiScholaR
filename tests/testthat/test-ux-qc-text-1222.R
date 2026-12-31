@@ -65,7 +65,7 @@ test_that("A21 the in-process accession cleanup toast says skipped", {
 test_that("A22 A23 A24 A25 the filter descriptions state the rule the code applies", {
   replicate <- ux_html(mod_prot_qc_protein_replicate_ui("r"))
   # G1-29: the number of groups is the Protein Intensity Filter's "Min Groups Required".
-  expect_match(replicate, "at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab (2 unless you change it there)", fixed = TRUE)
+  expect_match(replicate, "at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab said when that filter was applied", fixed = TRUE)
   expect_match(replicate, "Control proteins you supplied are kept if they have any value.", fixed = TRUE)
   expect_false(grepl("only one replicate", replicate, fixed = TRUE))
   expect_match(replicate, "this step runs on one core", fixed = TRUE)

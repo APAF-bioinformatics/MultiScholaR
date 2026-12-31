@@ -399,6 +399,36 @@ protQcImputationLost <- function(history) {
     "then apply Precursor Rollup, Imputation and this step again.")
 }
 
+#' The number of groups the Protein Replicate Filter will use if it is pressed now, and why. Read from the current
+#' state's saved record, where the step reads it (`removeProteinsWithOnlyOneReplicate`: 2 when absent); no table is read.
+#' @param manager The workflow's state owner. @param history Its steps.
+#' @param box,box_strict 'Min Groups Required' and Strict Mode as the Protein Intensity Filter tab shows them now.
+#' @return The sentences, or NULL when the record cannot be read.
+#' @noRd
+protQcReplicateGroupsNote <- function(manager, history, box, box_strict) {
+  state <- "protein_intensity_filtered"
+  applied <- state %in% history
+  read <- tryCatch({
+    record <- function(name) if (inherits(manager, "DIAStateAdapter")) {
+      readDIAStateMetadata(manager, getDIAStateReference(manager, name))
+    } else manager$states[[name]]
+    current <- record(manager$current_state)
+    args <- if (inherits(manager, "DIAStateAdapter")) current$data$slots$args else current$data@args
+    list(used = as.integer(args$removeProteinsWithOnlyOneReplicate$min_groups %||% 2L),
+      filter = if (applied) record(state)$config)
+  }, error = function(e) NULL)
+  if (is.null(read)) return(NULL)
+  strict <- isTRUE(read$filter$strict_mode)
+  why <- if (!applied) ": the Protein Intensity Filter has not been applied." else
+    if (strict) ": the Protein Intensity Filter was applied in Strict Mode." else
+    if (identical(as.integer(read$filter$min_groups), read$used)) {
+      ": the number set when the Protein Intensity Filter was applied."
+    } else "."
+  other <- !strict && !isTRUE(box_strict) && length(box) == 1L && is.finite(box) && box != read$used
+  paste0("This run uses ", read$used, why, if (other) paste0(" The box now shows ", box, "; to use it, ",
+    if (applied) "undo the Protein Intensity Filter and apply it again." else "apply the Protein Intensity Filter."))
+}
+
 #' The settings of a press as one line.
 #' @param step A step of `protQcPageSteps()`. @param values The inputs named by `step$settings`, in that order.
 #' @noRd
@@ -763,6 +793,15 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         if (one_group) shiny::tags$p(paste("With Min Groups Required 1, a peptide seen in only one condition is kept. In",
           "our simulation with 3 samples per group the share of false findings was then at the 5 % limit (5.0 %, 4.4 to",
           "5.7 %).")))
+    })
+    output[["protein_qc-replicate_filter-min_groups_note"]] <- shiny::renderUI({
+      now <- history()
+      # once the filter has run, its result says how many groups it required
+      if (all_steps[["protein_qc-replicate_filter"]]$state %in% now) return(NULL)
+      key <- "protein_qc-intensity_filter"
+      note <- protQcReplicateGroupsNote(workflow_data$state_manager, now, own(key, "min_groups"),
+        own(key, "use_strict_mode"))
+      if (!is.null(note)) shiny::tags$p(shiny::tags$strong(note))
     })
     output[["protein_qc-intensity_filter-design_rule"]] <- shiny::renderUI({
       key <- "protein_qc-intensity_filter"
