@@ -270,3 +270,32 @@ test_that("A reopened project without an exported session: the copy-first advice
     expect_no_match(note(), "copy the project folder", fixed = TRUE)
   }))
 })
+
+test_that("A reopened project: the note goes once a design or new data is imported, and not before", {
+  homeHarness()
+  base <- withr::local_tempdir()
+  project <- homeProjectFolder(base, "old")
+  # a design saved by the earlier work is in the folder and not yet imported
+  writeLines("Run\tgroup", file.path(project, "scripts", "lipidomics", "design_matrix.tab"))
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "lipidomics")
+    session$setInputs(use_earlier_project = 1)
+    session$setInputs(browse_earlier_typed = project, experiment_label = "", project_dir = base, confirm_setup = 1)
+    session$setInputs(reuse_project = 1)
+    note <- function() tryCatch(homeText(output$reopen_note_lipidomics), shiny.silent.error = function(e) "")
+    expect_match(note(), "Your earlier steps do not open by themselves.", fixed = TRUE)
+    # a design import that fails or is cancelled leaves the statuses as they were
+    values$workflow_state$lipidomics$tab_status <- list(setup_import = "pending", design_matrix = "pending")
+    session$flushReact()
+    expect_match(note(), "Your earlier steps do not open by themselves.", fixed = TRUE)
+    # 'Import Existing Design' restores data and design; the import step itself stays pending
+    values$workflow_state$lipidomics$tab_status <- list(setup_import = "pending", design_matrix = "complete")
+    session$flushReact()
+    expect_no_match(note(), "Your earlier steps", fixed = TRUE)
+    expect_no_match(note(), "copy the project folder", fixed = TRUE)
+    # a raw import
+    values$workflow_state$lipidomics$tab_status <- list(setup_import = "complete", design_matrix = "pending")
+    session$flushReact()
+    expect_no_match(note(), "Your earlier steps", fixed = TRUE)
+  }))
+})

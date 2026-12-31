@@ -528,3 +528,66 @@ test_that("a session file is renewed on request, and a renewal that fails leaves
     expect_identical(digest::digest(file = file.path(fixture$paths$source_dir, second$archive), algo = "sha256"),
         second$sha256)
 })
+
+# A grid of an earlier app run stays in its own time folder; the copy takes this run's folder only.
+uxfGrids <- function(project, omic, earlier = list(), now = character()) {
+    paths <- project[[1L]]
+    paths$qc_dir <- file.path(paths$base_dir, "results", "publication_graphs", "filtering_qc")
+    paths$time_dir <- file.path(paths$qc_dir, "20261231_120000")
+    for (folder in c(names(earlier), basename(paths$time_dir))) {
+        dir.create(file.path(paths$qc_dir, folder), recursive = TRUE, showWarnings = FALSE)
+        for (name in if (folder %in% names(earlier)) earlier[[folder]] else now) {
+            writeLines("png", file.path(paths$qc_dir, folder, name))
+        }
+    }
+    stats::setNames(list(paths), omic)
+}
+
+uxfGridCopy <- function(dirs) {
+    omic <- names(dirs)
+    seen <- new.env(parent = emptyenv())
+    utils::capture.output(suppressWarnings(suppressMessages(seen$out <- copyWorkflowSummaryResults(
+        omicGuiConfig(omic)$summary, list(design_matrix = data.frame(Sample_ID = "S1"),
+            contrasts_tbl = data.frame(contrasts = "B-A")), dirs, omic, "uxf", "d", argsSaved = TRUE,
+        notify = function(message, ...) seen$notes <- c(seen$notes, message)))))
+    seen$card <- omicSummaryCopyStatusText(seen$out)
+    seen$word <- omicSummaryCopyStatusWord(seen$out)
+    seen$grids <- list.files(dirs[[omic]]$results_summary_dir, pattern = "_combined_plots", recursive = TRUE)
+    seen
+}
+
+test_that("Copy names the grid figures of an earlier app run that it leaves out", {
+    uxfGlobalDirs()
+    for (omic in c("lipidomics", "metabolomics")) {
+        two <- c("3_Duplicates_Resolved_combined_plots.png", "4_QC_Complete_combined_plots.png")
+        dirs <- uxfGrids(uxfProject("p"), omic, earlier = list("20261201_090000" = two))
+        seen <- uxfGridCopy(dirs)
+        folder <- file.path(dirs[[omic]]$qc_dir, "20261201_090000")
+        expect_identical(seen$grids, character(), info = omic)
+        # the synthetic metabolite folder also lacks files the copy tries, which are said first
+        expect_match(seen$card, paste0("2 figures were not copied. They were made in an earlier run of the app, and ",
+            "the project does not record whether they belong to this analysis: ", paste(two, collapse = ", "), " in ",
+            folder, ". Check that they belong to this analysis before using them. The other files were copied."),
+            fixed = TRUE, info = omic)
+        if (omic == "lipidomics") expect_identical(seen$word, "Files copied, but 2 not copied")
+        expect_true(any(grepl("2 figures were not copied.", seen$notes, fixed = TRUE)),
+            info = omic)
+    }
+})
+
+test_that("Copy does not name a grid figure that this app run made itself, and names none without one", {
+    uxfGlobalDirs()
+    three <- "3_Duplicates_Resolved_combined_plots.png"
+    four <- "4_QC_Complete_combined_plots.png"
+    mixed <- uxfGridCopy(uxfGrids(uxfProject("p"), "lipidomics",
+        earlier = list("20261201_090000" = c(three, four), "20261202_090000" = four), now = three))
+    expect_match(mixed$card, "1 figure was not copied. It was made in an earlier run", fixed = TRUE)
+    expect_no_match(mixed$card, three, fixed = TRUE)
+    expect_match(mixed$card, paste0(four, " in [^;]*20261201_090000; ", four, " in [^;]*20261202_090000"))
+    expect_identical(mixed$word, "Files copied, but 1 not copied")
+    expect_identical(mixed$grids, file.path("QC_figures", three))
+    own <- uxfGridCopy(uxfGrids(uxfProject("p"), "lipidomics",
+        earlier = list("20261201_090000" = c(three, four)), now = c(three, four)))
+    expect_identical(own$word, "Files copied")
+    expect_no_match(own$card, "not copied", fixed = TRUE)
+})
