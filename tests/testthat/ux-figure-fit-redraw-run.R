@@ -18,7 +18,14 @@ redrawApp <- function(rows, mode, title) {
                 ComplexHeatmap::Heatmap(matrix(stats::rnorm(rows * 24L), rows,
                     dimnames = list(paste0("protein", seq_len(rows)), paste0("s", 1:24))), column_title = title)
             })
-            if (mode == "after") {
+            if (mode == "rejected") {
+                # 1ea9f382: the message drawn inside the reactive, the output run again at every change of size
+                drawn <- shiny::reactive({
+                    picture <- heatmap()
+                    picture()
+                })
+                output$heatmap_plot <- shiny::renderPlot(drawn(), execOnResize = TRUE)
+            } else if (mode == "after") {
                 get("omicDaRenderHeatmap", asNamespace("MultiScholaR"))(output, heatmap, function() "a heat map")
             } else {
                 output$heatmap_plot <- shiny::renderPlot({
@@ -41,7 +48,9 @@ darkest <- function(app) {
 titles <- c(short = "Top proteins: groupTreatment - groupControl",
     long = paste("Top differentially abundant proteins:", "Sera_heat_inactivated_donor_serum_vs_RPMI_glucose_limited"))
 cases <- rbind(expand.grid(rows = c(500L, 3000L, 10000L), title = names(titles), mode = c("before", "after"),
-    stringsAsFactors = FALSE), data.frame(rows = 0L, title = "short", mode = "after"))
+    stringsAsFactors = FALSE), data.frame(rows = 0L, title = "short", mode = c("rejected", "after")))
+# MULTISCHOLAR_REDRAW_CASES=message: only the message in place of a heat map
+if (identical(Sys.getenv("MULTISCHOLAR_REDRAW_CASES"), "message")) cases <- cases[cases$rows == 0L, ]
 for (i in seq_len(nrow(cases))) {
     case <- cases[i, ]
     app <- AppDriver$new(redrawApp(case$rows, case$mode, titles[[case$title]]), width = 1400, height = 900,
