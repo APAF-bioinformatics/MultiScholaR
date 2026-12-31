@@ -51,18 +51,39 @@ cases <- rbind(expand.grid(rows = c(500L, 3000L, 10000L), title = names(titles),
     stringsAsFactors = FALSE), data.frame(rows = 0L, title = "short", mode = c("rejected", "after")))
 # MULTISCHOLAR_REDRAW_CASES=message: only the message in place of a heat map
 if (identical(Sys.getenv("MULTISCHOLAR_REDRAW_CASES"), "message")) cases <- cases[cases$rows == 0L, ]
+# Waits for the picture of this width: the app's process loads the package while it starts and can be busy when the
+# page looks idle, so idleness alone says nothing about the picture.
+picture <- function(app, width) {
+    app$wait_for_js(sprintf(paste0("(function() { var i = document.querySelector('#heatmap_plot img');",
+        " return i !== null && i.complete && i.naturalWidth === %d; })()"), width), timeout = 300000)
+}
+
+failed <- 0L
 for (i in seq_len(nrow(cases))) {
     case <- cases[i, ]
-    app <- AppDriver$new(redrawApp(case$rows, case$mode, titles[[case$title]]), width = 1400, height = 900,
-        load_timeout = 300000, timeout = 300000)
-    app$wait_for_idle(duration = 1000, timeout = 300000)
-    for (width in c(950L, 500L, 1000L)) {
-        started <- Sys.time()
-        app$run_js(sprintf("document.getElementById('heatmap_plot').style.width = '%dpx';", width))
-        app$wait_for_idle(duration = 700, timeout = 300000)
-        seconds <- as.numeric(difftime(Sys.time(), started, units = "secs")) - 0.7
-        cat(sprintf("RESIZE %s rows=%d title=%s to=%d seconds=%.1f darkest=%.2f\n", case$mode, case$rows, case$title,
-            width, seconds, darkest(app)))
-    }
-    app$stop()
+    label <- sprintf("%s rows=%d title=%s", case$mode, case$rows, case$title)
+    app <- NULL
+    tryCatch({
+        app <- AppDriver$new(redrawApp(case$rows, case$mode, titles[[case$title]]), width = 1400, height = 900,
+            load_timeout = 300000, timeout = 300000)
+        picture(app, 1000L)
+        app$wait_for_idle(duration = 1000, timeout = 300000)
+        for (width in c(950L, 500L, 1000L)) {
+            started <- Sys.time()
+            app$run_js(sprintf("document.getElementById('heatmap_plot').style.width = '%dpx';", width))
+            picture(app, width)
+            seconds <- as.numeric(difftime(Sys.time(), started, units = "secs"))
+            app$wait_for_idle(duration = 1000, timeout = 300000)
+            cat(sprintf("RESIZE %s to=%d seconds=%.1f darkest=%.2f\n", label, width, seconds, darkest(app)))
+        }
+    }, error = function(error) {
+        failed <<- failed + 1L
+        cat(sprintf("FAILED %s: %s\n", label, conditionMessage(error)))
+        if (!is.null(app)) {
+            try(cat(substr(app$get_js("document.getElementById('heatmap_plot').outerHTML"), 1, 500), "\n"))
+            try(print(utils::tail(as.data.frame(app$get_logs())[, c("location", "message")], 30)))
+        }
+    })
+    if (!is.null(app)) try(app$stop())
 }
+if (failed > 0L) quit(status = 1L)

@@ -220,7 +220,8 @@ test_that("the RNA publication writes a long volcano title and bar chart title w
     testthat::local_mocked_bindings(
         trxPublicationResult = function(manager, request, produce) produce("source"),
         resolveWorkflowStateValue = function(...) list(parameters = list(qvalue = 0.05),
-            results = stats::setNames(list(list(comparison = long, products = list(da_contrast = "x"))), long)),
+            results = stats::setNames(list(list(comparison = long, assays = list("genes"), products = list(da_contrast = "x"))),
+                long)),
         readWorkflowOmicsState = function(...) NULL,
         omicsStagedPublicationDir = function(...) folder,
         hydrateSavedWorkflowEntity = function(...) list(value = list(assays = list(list(results = list(top_table = 1))))),
