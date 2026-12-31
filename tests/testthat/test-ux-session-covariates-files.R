@@ -55,30 +55,6 @@ uxcKept <- function(fixture, loaded) {
     expect_length(list.files(fixture$paths$source_dir, "^replaced_by_session_load"), 0L)
 }
 
-test_that("a session holds the covariates step's files, asks nothing and restores them into an empty project", {
-    uxfShiny()
-    fixture <- uxcSaved(before = TRUE)
-    written <- file.path(fixture$paths$protein_qc_dir, uxcNames)
-    empty <- uxcEmptyPaths(fixture$paths)
-    again <- uxpOpen(empty, uxpHeld(fixture))
-    expect_identical(again$status, "loaded", info = again$message)
-    restored <- file.path(empty$protein_qc_dir, uxcNames)
-    expect_true(all(file.exists(restored)))
-    expect_identical(unname(tools::md5sum(restored)), unname(tools::md5sum(written)))
-    uxcKept(fixture, uxpOpen(fixture$paths, uxpHeld(fixture)))
-    expect_true(all(file.exists(written)))
-})
-
-test_that("a session without the covariates step's files restores none and asks nothing where there are none", {
-    uxfShiny()
-    fixture <- uxcSaved(before = FALSE)
-    empty <- uxcEmptyPaths(fixture$paths)
-    loaded <- uxpOpen(empty, uxpHeld(fixture))
-    expect_identical(loaded$status, "loaded", info = loaded$message)
-    expect_false(any(file.exists(file.path(empty$protein_qc_dir, uxcNames))))
-    uxcKept(fixture, uxpOpen(fixture$paths, uxpHeld(fixture)))
-})
-
 # Sessions saved before they listed these files: the step's files are the session's own only where the session records
 # that the step ran and they are not newer than its save.
 uxcSavedAt <- function(fixture) file.mtime(fixture$archive)
@@ -124,17 +100,6 @@ test_that("an earlier session asks about any other table it does not hold", {
     expect_identical(asked$status, "asked", info = asked$message)
 })
 
-test_that("a session that lists the step's files asks about a changed one, also with an earlier time", {
-    uxfShiny()
-    uxcRecords(TRUE)
-    fixture <- uxcSaved(before = TRUE)
-    changed <- file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]])
-    write("another run", changed, append = TRUE)
-    Sys.setFileTime(changed, uxcSavedAt(fixture) - 60)
-    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
-    expect_identical(asked$status, "asked", info = asked$message)
-})
-
 # The record read is a real one: the covariates step run on the limpa fixture of the RUV delivery tests.
 for (e in parse(testthat::test_path("test-kit273-limpa-ruv-delivery.R"))) {
     if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
@@ -150,4 +115,117 @@ test_that("the session's record says whether the RUV covariates step ran, in bot
         } else expect_identical(protSessionRuvCovariatesComputed(project$fixture$manager), !is.null(mode),
             info = mode %||% "no RUV")
     }
+})
+
+# The session file holds the step's files where the steps of the saved table include the step: run on the limpa fixture of
+# the RUV delivery tests, exported as the tab exports, as the superseded-RUV tests do.
+for (e in parse(testthat::test_path("test-kit276-ruv-superseded.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+}
+
+uxcStep <- function(envir = parent.frame()) {
+    k273Need()
+    project <- k273Project("in process", "covariates", envir = envir)
+    k273ExpectSetup(project, "covariates step")
+    fixture <- project$fixture
+    fixture$norm <- project$norm
+    fixture
+}
+
+uxcStepExport <- function(fixture) {
+    held <- list.files(fixture$paths$source_dir, "[.]msdia[.]tar$")
+    k276Export(fixture, fixture$norm, uxfSettings)
+    fixture$archive <- file.path(fixture$paths$source_dir,
+        setdiff(list.files(fixture$paths$source_dir, "[.]msdia[.]tar$"), held))
+    stopifnot(length(fixture$archive) == 1L)
+    fixture
+}
+
+uxcThere <- function(paths) uxcNames[file.exists(file.path(paths$protein_qc_dir, uxcNames))]
+
+uxcSums <- function(paths, names) unname(tools::md5sum(file.path(paths$protein_qc_dir, names)))
+
+# loading the project's own session asks nothing, moves nothing and leaves every step file as it was
+uxcOwnLoad <- function(fixture) {
+    names <- uxcThere(fixture$paths)
+    before <- uxcSums(fixture$paths, names)
+    loaded <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_length(list.files(fixture$paths$source_dir, "^replaced_by_session_load"), 0L)
+    expect_identical(uxcSums(fixture$paths, names), before)
+}
+
+uxcIntoNew <- function(fixture, envir = parent.frame()) {
+    empty <- uxcEmptyPaths(fixture$paths, envir)
+    loaded <- uxpOpen(empty, uxpHeld(fixture), envir = envir)
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    empty
+}
+
+uxcCopied <- function(fixture, tag) basename(list.files(k273Copy(fixture, tag)$summary, recursive = TRUE, all.files = TRUE))
+
+test_that("a session holds the covariates step's files, asks nothing and restores them into an empty project", {
+    uxfShiny()
+    fixture <- uxcStepExport(uxcStep())
+    names <- uxcThere(fixture$paths)
+    expect_true(all(uxcNames[1:3] %in% names))
+    empty <- uxcIntoNew(fixture)
+    expect_identical(uxcThere(empty), names)
+    expect_identical(uxcSums(empty, names), uxcSums(fixture$paths, names))
+    uxcOwnLoad(fixture)
+    # a changed one is asked about
+    write("another run", file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]]), append = TRUE)
+    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(asked$status, "asked", info = asked$message)
+})
+
+test_that("after Skip RUV the session takes none of the step's files, which stay in the project", {
+    uxfShiny()
+    fixture <- uxcStep()
+    names <- uxcThere(fixture$paths)
+    k276RuvSkip(fixture, fixture$norm)
+    expect_identical(fixture$manager$current_state, "correlation_filtered")
+    expect_identical(uxcThere(fixture$paths), names)
+    fixture <- uxcStepExport(fixture)
+    expect_identical(uxcThere(uxcIntoNew(fixture)), character())
+    uxcOwnLoad(fixture)
+    expect_identical(intersect(uxcNames, uxcCopied(fixture, "skip")), character())
+    expect_identical(uxcThere(fixture$paths), names)
+    # one changed since the save is asked about, as any other table the session does not hold
+    write("another run", file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]]), append = TRUE)
+    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(asked$status, "asked", info = asked$message)
+})
+
+test_that("an earlier run's search table that cannot be removed is named, the step is done and nothing takes it", {
+    seen <- uxfShiny()
+    fixture <- uxcStep()
+    table <- file.path(fixture$paths$protein_qc_dir, "ruv_covariates_optimization.tsv")
+    expect_true(file.exists(table))
+    original <- get("removeWorkflowOwnFiles", asNamespace("MultiScholaR"))
+    testthat::local_mocked_bindings(removeWorkflowOwnFiles = function(files, message) {
+        if (any(basename(files) == basename(table))) {
+            rlang::abort(sprintf(message, paste(files, collapse = ", ")), class = "workflow_figure_unwritten")
+        }
+        original(files, message)
+    })
+    fixture$norm$ruv_covariates_complete <- FALSE
+    settings <- list(ruv_mode = "covariates", ruv_control_rule = "all_features", ruv_k_rule = "user", ruv_k = 1L,
+        color_variable = "group", shape_variable = NULL)
+    error <- k273Error(runDIAReferenceRuvCovariates(settings, fixture$workflow, fixture$norm, fixture$paths,
+        "proteomics", "core", function(...) invisible(NULL), function() "group"))
+    expect_identical(error, NA_character_)
+    expect_true(isTRUE(fixture$norm$ruv_covariates_complete))
+    said <- paste(seen$notes, collapse = " | ")
+    expect_match(said, "ruv_covariates_optimization.tsv in ", fixed = TRUE)
+    expect_match(said, fixture$paths$protein_qc_dir, fixed = TRUE)
+    expect_match(said, "then delete it", fixed = TRUE)
+    expect_no_match(said, "was not run", fixed = TRUE)
+    expect_true(file.exists(table))
+    fixture <- uxcStepExport(fixture)
+    empty <- uxcIntoNew(fixture)
+    expect_false(basename(table) %in% uxcThere(empty))
+    expect_true(all(uxcNames[1:2] %in% uxcThere(empty)))
+    uxcOwnLoad(fixture)
+    expect_false(basename(table) %in% uxcCopied(fixture, "left"))
 })

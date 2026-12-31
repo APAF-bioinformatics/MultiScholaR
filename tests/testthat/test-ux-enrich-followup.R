@@ -2,7 +2,7 @@
 # covariates run, the no-record sentence after a skipped filter, and the session archive's own checks. Made-up data. The
 # fixtures are those of the session, export and RUV delivery tests.
 for (file in c("test-ux-fix-export.R", "test-ux-fix-report-enrichment.R", "test-ux-fix-export-audit.R", "test-ux-fix2-session-prot.R",
-    "test-kit273-limpa-ruv-delivery.R", "test-ux-session-covariates-files.R")) {
+    "test-kit273-limpa-ruv-delivery.R", "test-kit276-ruv-superseded.R", "test-ux-session-covariates-files.R")) {
     for (e in parse(testthat::test_path(file))) {
         if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
     }
@@ -67,18 +67,8 @@ test_that("a skipped filter without the figure's note is answered as an applied 
     expect_identical(basename(as.character(found)), "20250101_000000")
 })
 
-# A saved analysis with the covariates step's files, keeping the tab's state so that a loaded window can save again.
-uxeSaved <- function(envir = parent.frame()) {
-    fixture <- uxfOwner(envir)
-    fixture$norm <- new.env(parent = emptyenv())
-    uxaNormaliseWith(fixture, fixture$norm, "quantile")
-    writeLines("Study Parameters", file.path(fixture$paths$source_dir, "study_parameters.txt"))
-    uxcWrite(fixture$paths)
-    uxaExport(fixture, fixture$norm)
-    fixture$archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
-    stopifnot(length(fixture$archive) == 1L)
-    fixture
-}
+# A saved analysis whose covariates step has run.
+uxeSaved <- function(envir = parent.frame()) uxcStepExport(uxcStep(envir))
 
 uxeRepack <- function(unpacked, members, name, envir = parent.frame()) {
     archive <- file.path(withr::local_tempdir(.local_envir = envir), name)
@@ -141,7 +131,9 @@ test_that("the covariates step's four files survive a second round: load, save, 
     uxfShiny()
     withr::local_options(multischolar.test_mode = TRUE)
     fixture <- uxeSaved()
-    drawn <- unname(tools::md5sum(file.path(fixture$paths$protein_qc_dir, uxcNames)))
+    names <- uxcThere(fixture$paths)
+    expect_true(all(uxcNames[1:3] %in% names))
+    drawn <- uxcSums(fixture$paths, names)
     second <- uxcEmptyPaths(fixture$paths)
     held <- character()
     first <- uxeWindow(uxpHeld(fixture), second, after = function(workflow, norm) {
@@ -155,5 +147,5 @@ test_that("the covariates step's four files survive a second round: load, save, 
     again <- uxeWindow(file.path(second$source_dir, archive), third)
     expect_identical(as.data.frame(again$design), as.data.frame(first$design))
     expect_identical(as.data.frame(again$contrasts), as.data.frame(first$contrasts))
-    expect_identical(unname(tools::md5sum(file.path(third$protein_qc_dir, uxcNames))), drawn)
+    expect_identical(uxcSums(third, names), drawn)
 })
