@@ -109,7 +109,7 @@ extractMetabS4Params <- function(metab_s4) {
         },
         error = function(e) {
             cat(sprintf("METAB PARAMS: Error extracting ITSD params: %s\n", e$message))
-            result$itsd_normalization <- list(applied = FALSE, error = e$message)
+            result$itsd_normalization <<- list(applied = NA, error = e$message)
         }
     )
 
@@ -126,7 +126,7 @@ extractMetabS4Params <- function(metab_s4) {
             ))
         },
         error = function(e) {
-            result$log_transformation <- list(applied = FALSE)
+            result$log_transformation <<- list(applied = NA)
         }
     )
 
@@ -160,7 +160,7 @@ extractMetabS4Params <- function(metab_s4) {
                         grouping_variable = s4_args$ruv_grouping_variable %||% NA_character_,
                         k_per_assay = s4_args$ruv_number_k,
                         ctrl_per_assay = if (!is.null(s4_args$ctrl) && is.list(s4_args$ctrl)) {
-                            lapply(s4_args$ctrl, function(x) sum(x, na.rm = TRUE))
+                            lapply(s4_args$ctrl, studyParameterControlCount)
                         } else {
                             NULL
                         }
@@ -176,7 +176,7 @@ extractMetabS4Params <- function(metab_s4) {
                         per_assay = FALSE,
                         grouping_variable = s4_args$ruv_grouping_variable %||% NA_character_,
                         number_k = s4_args$ruv_number_k %||% NA_integer_,
-                        ctrl_count = if (!is.null(s4_args$ctrl)) sum(s4_args$ctrl, na.rm = TRUE) else NA_integer_
+                        ctrl_count = studyParameterControlCount(s4_args$ctrl)
                     )
                     cat(sprintf(
                         "METAB PARAMS: RUV-III applied with k=%s\n",
@@ -189,7 +189,7 @@ extractMetabS4Params <- function(metab_s4) {
             }
         },
         error = function(e) {
-            result$ruv_params <- list(applied = FALSE)
+            result$ruv_params <<- list(applied = NA)
         }
     )
 
@@ -342,7 +342,7 @@ extractLipidS4Params <- function(lipid_s4) {
         },
         error = function(e) {
             cat(sprintf("LIPID PARAMS: Error extracting ITSD params: %s\n", e$message))
-            result$itsd_normalization <- list(applied = FALSE, error = e$message)
+            result$itsd_normalization <<- list(applied = NA, error = e$message)
         }
     )
 
@@ -359,7 +359,7 @@ extractLipidS4Params <- function(lipid_s4) {
             ))
         },
         error = function(e) {
-            result$log_transformation <- list(applied = FALSE)
+            result$log_transformation <<- list(applied = NA)
         }
     )
 
@@ -393,7 +393,7 @@ extractLipidS4Params <- function(lipid_s4) {
                         grouping_variable = s4_args$ruv_grouping_variable %||% NA_character_,
                         k_per_assay = s4_args$ruv_number_k,
                         ctrl_per_assay = if (!is.null(s4_args$ctrl) && is.list(s4_args$ctrl)) {
-                            lapply(s4_args$ctrl, function(x) sum(x, na.rm = TRUE))
+                            lapply(s4_args$ctrl, studyParameterControlCount)
                         } else {
                             NULL
                         }
@@ -409,7 +409,7 @@ extractLipidS4Params <- function(lipid_s4) {
                         per_assay = FALSE,
                         grouping_variable = s4_args$ruv_grouping_variable %||% NA_character_,
                         number_k = s4_args$ruv_number_k %||% NA_integer_,
-                        ctrl_count = if (!is.null(s4_args$ctrl)) sum(s4_args$ctrl, na.rm = TRUE) else NA_integer_
+                        ctrl_count = studyParameterControlCount(s4_args$ctrl)
                     )
                     cat(sprintf(
                         "LIPID PARAMS: RUV-III applied with k=%s\n",
@@ -422,7 +422,7 @@ extractLipidS4Params <- function(lipid_s4) {
             }
         },
         error = function(e) {
-            result$ruv_params <- list(applied = FALSE)
+            result$ruv_params <<- list(applied = NA)
         }
     )
 
@@ -464,3 +464,12 @@ extractLipidS4Params <- function(lipid_s4) {
     return(result)
 }
 
+
+#' The number of negative controls of one `ctrl` value: the names given, or the features marked TRUE. Any other value
+#' cannot be read and is "not recorded" (never a failed read told as "Not Applied").
+#' @noRd
+studyParameterControlCount <- function(x) {
+    if (is.character(x)) return(sum(!is.na(x) & nzchar(x)))
+    if (is.logical(x)) return(sum(x, na.rm = TRUE))
+    "not recorded"
+}

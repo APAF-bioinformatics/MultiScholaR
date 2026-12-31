@@ -668,8 +668,8 @@ studyParameterMarkUnknown <- function(lines, unknown) {
 }
 
 #' The lipidomics and metabolomics status blocks, from the record. A step the record does not speak of is "not
-#' recorded", never "No" or "Not Applied"; RUV factors that are in the model are said so (DRAFT wording). The new keys
-#' are not "Applied" or "Status", which the reports would read as no.
+#' recorded", never "No" or "Not Applied"; RUV factors that are in the model are said so (DRAFT wording). "* Whether
+#' applied" is not a key the reports read; the RUV line keeps the "* Status" key they read.
 #' @param lines The file's lines.
 #' @param facts `studyParameterFacts()`, or NULL (nothing changes).
 #' @return `lines`.
@@ -691,12 +691,26 @@ studyParameterOmicsStatus <- function(lines, facts) {
     # The lipid and metabolite steps record `k_per_assay`; an assay recorded as not corrected had no factor.
     k <- unlist(outcomes$ruv_k_per_assay %||% outcomes$k_per_assay)
     k[names(k) %in% names(Filter(isFALSE, outcomes$ruv_applied_per_assay))] <- 0
-    in_model <- length(unlist(outcomes$ruv_design)) && any(k > 0, na.rm = TRUE)
-    # The reports read this "* Status" line: anything but "Applied" reads as it did before.
-    words <- if (in_model) {
-        paste0("* Status: RUV factors in the model: ",
+    applied <- unlist(outcomes$ruv_applied_per_assay %||% outcomes$ruv_applied)
+    # One answer, from the record; the reports read this "* Status" line.
+    words <- if (length(unlist(outcomes$ruv_design)) && any(k > 0, na.rm = TRUE)) {
+        paste0("RUV factors in the model: ",
             if (length(k) == 1L) k else paste0(k, " (assay ", names(k), ")", collapse = ", "), "; values tested not corrected")
-    } else if (!is.null(unrecorded("_ruv$"))) "* Status: not recorded"
-    replace_in("RUV-III Batch Correction:", "* Status: Not Applied", words)
+    } else if (any(applied)) "Applied" else if (length(applied) || (length(k) && all(k %in% 0))) "Not Applied"
+    heading <- match("RUV-III Batch Correction:", lines)
+    if (!is.na(heading)) {
+        at <- heading + 2L
+        # A silent record leaves what the table says, and cannot make "Not Applied" out of nothing.
+        if (is.null(words) && identical(lines[[at]], "* Status: Not Applied") &&
+            (length(ruv) || !isTRUE(facts$complete))) words <- "not recorded"
+        if (!is.null(words)) lines[[at]] <- paste("* Status:", words)
+    }
     lines
+}
+
+#' The "* Applied:" line of a setting read from the table: a value that could not be read (NA) is not "No".
+#' @noRd
+studyParameterAppliedLine <- function(applied) {
+    if (isTRUE(is.na(applied))) return("* Whether applied: not recorded")
+    paste("* Applied:", ifelse(isTRUE(applied), "Yes", "No"))
 }

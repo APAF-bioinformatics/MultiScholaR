@@ -88,3 +88,52 @@ test_that("RUV factors in the model are said so, per assay", {
         record(list(LCMS_Pos = 1L), ruv_applied_per_assay = list(LCMS_Pos = FALSE))), omicsFile)
     expect_identical(studyParameterOmicsStatus(omicsFile, record(list(LCMS_Pos = 0L))), omicsFile)
 })
+
+test_that("the record's RUV answer replaces whatever the table said", {
+    record <- function(...) reportRecordFacts(parameterRecord(c("lipid_raw_data_s4", "lipid_ruv_corrected"),
+        c("lipid_design_builder", "lipid_ruv"), list(lipid_ruv = list(...))))
+    applied <- replace(omicsFile, 11L, "* Status: Applied")
+    expect_identical(studyParameterOmicsStatus(omicsFile, record(ruv_applied = TRUE)), applied)
+    expect_identical(studyParameterOmicsStatus(applied, record(ruv_applied = FALSE)), omicsFile)
+    expect_identical(studyParameterOmicsStatus(applied, record(ruv_design = "groups_all_features", ruv_applied = TRUE,
+        k_per_assay = list(LCMS_Pos = 1L)))[[11L]], "* Status: RUV factors in the model: 1; values tested not corrected")
+    # a step that records no answer: the table's own, and never a "Not Applied" the record did not give
+    expect_identical(studyParameterOmicsStatus(applied, record()), applied)
+    expect_identical(studyParameterOmicsStatus(omicsFile, record())[[11L]], "* Status: not recorded")
+})
+
+writtenParameters <- function(class, args) {
+    folder <- withr::local_tempdir()
+    object <- methods::new(class)
+    object@args <- args
+    suppressMessages(utils::capture.output(createWorkflowArgsFromConfig(workflow_name = "synthetic",
+        source_dir_path = folder, final_s4_object = object)))
+    readLines(file.path(folder, "study_parameters.txt"))
+}
+
+ruvStatus <- function(lines) lines[[match("RUV-III Batch Correction:", lines) + 2L]]
+
+test_that("negative controls given by name or by TRUE and FALSE are counted, and RUV is applied", {
+    for (class in c("MetaboliteAssayData", "LipidomicsAssayData")) {
+        for (ctrl in list(c("a", "b", NA), c(TRUE, FALSE, TRUE, NA))) {
+            lines <- writtenParameters(class, list(ruv_number_k = list(LCMS_Pos = 1L), ruv_grouping_variable = "group",
+                ctrl = list(LCMS_Pos = ctrl)))
+            expect_identical(ruvStatus(lines), "* Status: Applied", info = class)
+            expect_true("    - LCMS_Pos: k=1, controls=2" %in% lines, info = class)
+            single <- writtenParameters(class, list(ruv_number_k = 1L, ruv_grouping_variable = "group", ctrl = ctrl))
+            expect_true("* Control features: 2" %in% single, info = class)
+        }
+    }
+})
+
+test_that("a value that cannot be read is not recorded, and Not Applied needs no correction in the table", {
+    for (class in c("MetaboliteAssayData", "LipidomicsAssayData")) {
+        lines <- writtenParameters(class, list(ruv_number_k = list(LCMS_Pos = 1L), ctrl = list(LCMS_Pos = 3.5)))
+        expect_identical(ruvStatus(lines), "* Status: Applied", info = class)
+        expect_true("    - LCMS_Pos: k=1, controls=not recorded" %in% lines, info = class)
+        # the whole RUV read fails (k is not a value)
+        expect_identical(ruvStatus(writtenParameters(class, list(ruv_number_k = mean))), "* Status: not recorded", info = class)
+        expect_identical(ruvStatus(writtenParameters(class, list(normalisation_method = "none"))), "* Status: Not Applied",
+            info = class)
+    }
+})

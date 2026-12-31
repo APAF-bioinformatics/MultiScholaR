@@ -378,7 +378,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             itsd_lines <- c(
                 "ITSD Normalization:",
                 "-------------------",
-                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No")),
+                studyParameterAppliedLine(itsd$applied),
                 # G1-16: the count per assay, also where it is 0 and nothing was applied. It stands before the features
                 # list, which the report parsers read as a section of its own.
                 if (!is.null(itsd$used_per_assay)) paste("* Standards Used Per Assay:", itsd$used_per_assay)
@@ -429,7 +429,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             log_lines <- c(
                 "Log Transformation:",
                 "------------------",
-                paste("* Applied:", ifelse(isTRUE(log_trans$applied), "Yes", "No"))
+                studyParameterAppliedLine(log_trans$applied)
             )
 
             if (isTRUE(log_trans$applied)) {
@@ -522,7 +522,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     }
                     ruv_section <- c(
                         ruv_section,
-                        sprintf("    - %s: k=%d, controls=%s", assay_name, k_val, ctrl_count)
+                        sprintf("    - %s: k=%s, controls=%s", assay_name,
+                            if (is.numeric(k_val) && length(k_val) == 1L && !is.na(k_val)) k_val else "not recorded", ctrl_count)
                     )
                 }
                 cat("WORKFLOW ARGS: Added per-assay RUV-III section\n")
@@ -545,7 +546,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             ruv_section <- c(
                 "RUV-III Batch Correction:",
                 "-------------------------",
-                "* Status: Not Applied",
+                if (isTRUE(is.na(metab_params$ruv_params$applied))) "* Status: not recorded" else "* Status: Not Applied",
                 ""
             )
             output_lines <- c(output_lines, ruv_section)
@@ -590,7 +591,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             itsd_lines <- c(
                 "ITSD Normalization:",
                 "-------------------",
-                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No")),
+                studyParameterAppliedLine(itsd$applied),
                 # G1-16: the count per assay, also where it is 0 and nothing was applied. It stands before the features
                 # list, which the report parsers read as a section of its own.
                 if (!is.null(itsd$used_per_assay)) paste("* Standards Used Per Assay:", itsd$used_per_assay)
@@ -641,7 +642,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             log_lines <- c(
                 "Log Transformation:",
                 "------------------",
-                paste("* Applied:", ifelse(isTRUE(log_trans$applied), "Yes", "No"))
+                studyParameterAppliedLine(log_trans$applied)
             )
 
             if (isTRUE(log_trans$applied)) {
@@ -734,7 +735,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     }
                     ruv_section <- c(
                         ruv_section,
-                        sprintf("    - %s: k=%d, controls=%s", assay_name, k_val, ctrl_count)
+                        sprintf("    - %s: k=%s, controls=%s", assay_name,
+                            if (is.numeric(k_val) && length(k_val) == 1L && !is.na(k_val)) k_val else "not recorded", ctrl_count)
                     )
                 }
                 cat("WORKFLOW ARGS: Added per-assay RUV-III section\n")
@@ -757,7 +759,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             ruv_section <- c(
                 "RUV-III Batch Correction:",
                 "-------------------------",
-                "* Status: Not Applied",
+                if (isTRUE(is.na(lipid_params$ruv_params$applied))) "* Status: not recorded" else "* Status: Not Applied",
                 ""
             )
             output_lines <- c(output_lines, ruv_section)
