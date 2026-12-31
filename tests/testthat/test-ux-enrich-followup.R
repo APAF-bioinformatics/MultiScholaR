@@ -132,7 +132,8 @@ test_that("the covariates step's four files survive a second round: load, save, 
     withr::local_options(multischolar.test_mode = TRUE)
     fixture <- uxeSaved()
     names <- uxcThere(fixture$paths)
-    expect_true(all(uxcNames[1:3] %in% names))
+    # the fixture's step draws all four files
+    expect_identical(names, uxcNames)
     drawn <- uxcSums(fixture$paths, names)
     second <- uxcEmptyPaths(fixture$paths)
     held <- character()

@@ -186,7 +186,8 @@ test_that("a session holds the covariates step's files, asks nothing and restore
     uxfShiny()
     fixture <- uxcStepExport(uxcStep())
     names <- uxcThere(fixture$paths)
-    expect_true(all(uxcNames[1:3] %in% names))
+    # the fixture's step draws all four files
+    expect_identical(names, uxcNames)
     empty <- uxcIntoNew(fixture)
     expect_identical(uxcThere(empty), names)
     expect_identical(uxcSums(empty, names), uxcSums(fixture$paths, names))
