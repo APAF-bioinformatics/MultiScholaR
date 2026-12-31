@@ -1820,7 +1820,7 @@ if (length(list.files(file.path(report_publication_figures_dir, "Enrichment_Plot
 ```{r version_information, echo=FALSE, results="asis"}
 # KIT-043 (as KIT-039 for DIA-NN): the software the analysis record names; the git fields of study_parameters.txt otherwise.
 if (isTRUE(results_data$numbers$record_present)) {
-  cat(sprintf("MultiScholaR version: %s  \nSource commit: %s  \nBuild: %s  \nR: %s  \nBLAS: %s  \n",
+  cat(sprintf("MultiScholaR version: %s  \nSource code id: %s  \nBuild: %s  \nR: %s  \nBLAS: %s  \n",
     results_data$numbers$software_version, results_data$numbers$source_commit, results_data$numbers$build,
     results_data$numbers$r_version, results_data$numbers$blas))
 } else {

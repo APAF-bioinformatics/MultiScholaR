@@ -59,13 +59,25 @@ uxWordsProse <- function(file) {
     if (length(hit)) data.frame(file = basename(file), line = hit, calls = "", text = gsub("\\s+", " ", lines[hit]))
 }
 
+#' The strings of one report's R code chunks: what cat() writes there is part of the document.
+uxWordsChunks <- function(file) {
+    lines <- readLines(file, warn = FALSE)
+    fence <- grepl("^\\s*```", lines)
+    script <- tempfile(fileext = ".R")
+    writeLines(ifelse(cumsum(fence) %% 2L == 1L & !fence, lines, ""), script)
+    found <- uxWordsStrings(script)
+    if (!is.null(found)) found$file <- basename(file)
+    found
+}
+
 uxWordsFound <- function(root) {
+    reports <- list.files(file.path(root, "inst", "reports"), "[.][Rr]md$", full.names = TRUE, recursive = TRUE)
     found <- do.call(rbind, c(
         lapply(list.files(file.path(root, "R"), "[.][Rr]$", full.names = TRUE), uxWordsStrings),
-        lapply(list.files(file.path(root, "inst", "reports"), "[.][Rr]md$", full.names = TRUE, recursive = TRUE),
-            uxWordsProse)))
+        lapply(reports, uxWordsProse), lapply(reports, uxWordsChunks)))
     calls <- strsplit(found$calls, " ", fixed = TRUE)
-    console <- vapply(calls, function(x) any(x %in% uxWordsConsole), logical(1))
+    console <- mapply(function(x, report) any(x %in% setdiff(uxWordsConsole, if (report) "cat")), calls,
+        grepl("[.][Rr]md$", found$file))
     store <- vapply(calls, function(x) identical(x[1L], "cli_abort"), logical(1)) & grepl(uxWordsStore, found$file)
     found[!console & !store, ]
 }

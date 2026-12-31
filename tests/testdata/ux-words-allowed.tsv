@@ -112,3 +112,11 @@ utils_workflow_dia_sessions.R	This file is not a peptide checkpoint of a DIA pro
 utils_workflow_dia_sessions.R	unchanged. Choose a file saved with 'Save peptide checkpoint	kept: the peptide checkpoint
 utils_workflow_dia_state.R	component dimensions; no assay hydration or R heap-size esti	not shown: a memory record
 utils_workflow_summary.R	Template: %s Report [OK]	not shown: the Summary page removes the tag
+lipidomics_report.rmd	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+metabolomics_report.rmd	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+DIANN_limpa_report.rmd	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+DIANN_report.rmd	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+LFQ_report.rmd	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+TMT_report.rmd	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+lipidomics_report.rmd	Commit Timestamp	kept: a name that reports and old projects are read by
+metabolomics_report.rmd	Commit Timestamp	kept: a name that reports and old projects are read by
