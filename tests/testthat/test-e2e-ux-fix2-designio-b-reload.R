@@ -51,7 +51,8 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
       e2e_run_prot_dia_limpa_qc(driver, timeout = 300000L)
       e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 300000L)
     } else {
-      if (lane_id == "prot_dia") e2e_run_prot_dia_qc(driver, timeout = 300000L) else
+      if (lane_id == "prot_dia") e2e_run_prot_dia_qc(driver, timeout = 300000L, replicate_column = app$replicate_column,
+        protein_min_groups = if (is.null(app$protein_min_groups)) 1 else app$protein_min_groups) else
         e2e_run_prot_protein_qc(driver, timeout = 180000L)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
       e2e_run_prot_normalization_export(driver, timeout = 240000L)
