@@ -1,0 +1,34 @@
+{
+ "requested_by": "layout: correlation filtering pictures after stacking, limpa, synthetic data",
+ "label": "layout-intpic2-pics-limpa",
+ "package_commit": "15a0ef5523b55db4cf2c73131e5efca4d12ab168",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-qc-counts-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_SCREENS_ONLY": "limpa"
+   },
+   "timeout_minutes": 90,
+   "out": "counts-screens"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
