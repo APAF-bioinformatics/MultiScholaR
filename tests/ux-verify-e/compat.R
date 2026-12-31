@@ -113,7 +113,7 @@ compat_log <- function(name) if (file.exists(file.path(out, "app-log.txt"))) fil
 compat_results <- function(x) {
   root <- normalizePath(x$project_root)
   rel <- list.files(root, recursive = TRUE)
-  rel <- rel[grepl("^results/", rel) & grepl("(_long_annot.*[.](tsv|csv)|de_results.*[.]csv|da_results.*[.](tsv|csv))$", rel)]
+  rel <- rel[grepl("(^|/)results/", rel) & grepl("(_long_annot.*[.](tsv|csv)|de_results.*[.]csv|da_results.*[.](tsv|csv))$", rel)]
   stats::setNames(lapply(file.path(root, rel), function(file) list(time = as.numeric(file.mtime(file)),
     table = utils::read.delim(file, sep = if (grepl("csv$", file)) "," else "\t", check.names = FALSE, quote = "\"",
       comment.char = ""))), gsub("[0-9]{8}_?[0-9]{6}", "<time>", rel))
@@ -146,16 +146,127 @@ compat_table_line <- function(old, new) {
     if (length(missing)) paste0("; missing: ", paste(missing, collapse = ", ")),
     if (length(added)) paste0("; only new: ", paste(added, collapse = ", ")), note_raw)
 }
+# A comparison that could not be made, a difference outside the expected ones, a step that could not be pressed or
+# that stopped: each is one line here, and the script ends non-zero.
+compat_fail <- function(...) { line <- paste(...); cat("FAIL", line, "\n"); cat(line, "\n", file = file.path(out, "failures.txt"), append = TRUE, sep = "") }
+compat_press <- press
+press <- function(x, id, label = id, seconds = 300) {
+  value <- compat_press(x, id, label, seconds)
+  if (!isTRUE(value$control$found) || isTRUE(value$control$disabled)) compat_fail("PRESS could not be made:", label)
+  invisible(value)
+}
+compat_verdict <- function() {
+  stopped <- Filter(function(n) startsWith(n$key, "SCRIPT-STOPPED"), notes)
+  for (n in stopped) compat_fail(n$key, substr(paste(n$value, collapse = " "), 1L, 200L))
+  file <- file.path(out, "failures.txt")
+  if (!file.exists(file)) return(cat("VERDICT", lane_id, argument, ": no failure\n"))
+  cat("VERDICT", lane_id, argument, ":", length(readLines(file)), "failures\n"); quit(save = "no", status = 1L)
+}
+# What the project records about an analysis: design, comparisons, the analysis and normalisation settings, the names
+# of the copied files and the report's text.
+compat_settings <- function(x, since = 0) {
+  root <- normalizePath(x$project_root); rel <- list.files(root, recursive = TRUE)
+  one <- function(pattern) { found <- rel[grepl(pattern, rel)]; if (length(found)) file.path(root, found[[1L]]) }
+  lines <- function(name) { file <- one(sprintf("(^|/)scripts/%s/%s$", omic, name)); if (!is.null(file)) sort(readLines(file, warn = FALSE), method = "radix") }
+  record <- one(sprintf("(^|/)scripts/%s/analysis_record[.]json$", omic))
+  record <- if (!is.null(record)) jsonlite::fromJSON(record, simplifyVector = FALSE)
+  values <- function(parameters, prefix) {
+    parameters <- Filter(function(p) !grepl("path|dir$|file|time", p$name), parameters)
+    stats::setNames(lapply(parameters, function(p) paste(unlist(p$value$value), collapse = " ")), paste0(rep(prefix, length(parameters)), vapply(parameters, `[[`, "", "name")))
+  }
+  analysis <- unlist(lapply(grep("differential", names(record$analyses), value = TRUE), function(n) values(record$analyses[[n]]$parameters, "analysis.")), recursive = FALSE)
+  steps <- Filter(function(s) grepl("normali|ruv", s$operation, ignore.case = TRUE), record$steps)
+  steps <- steps[!duplicated(vapply(steps, function(s) s$operation, ""), fromLast = TRUE)]
+  normalisation <- unlist(lapply(steps, function(s) c(stats::setNames(list("yes"), paste0(s$operation, ".run")), values(s$parameters, paste0(s$operation, ".")))), recursive = FALSE)
+  summary_files <- rel[grepl(sprintf("(^|/)results_summary/%s/", omic), rel)]
+  report <- file.path(root, summary_files[grepl("[.]docx$", summary_files)]); report <- report[file.mtime(report) >= since]
+  list(design = lines("design_matrix[.]tab"), comparisons = lines("contrast_strings[.]tab"), analysis = analysis,
+    normalisation = normalisation, copied = sort(unique(gsub("[0-9]{8}_?[0-9]{6}", "<time>", basename(summary_files)))),
+    report = if (length(report)) system2("pandoc", c("-t", "plain", "--wrap=none", shQuote(report[[which.max(file.mtime(report))]])), stdout = TRUE))
+}
+compat_checks <- function(x, label, since) step(paste(label, "checks"), {
+  stored <- list.files(file.path(out, "made"), "^settings-old[.]rds$", recursive = TRUE, full.names = TRUE)
+  old <- readRDS(stored[[1L]]); new <- compat_settings(x, since)
+  same <- function(name, a, b) {
+    if (!length(a)) return(compat_fail("CHECK", label, name, ": nothing recorded by the old version"))
+    if (identical(a, b)) cat("CHECK", label, name, ": SAME\n") else
+      compat_fail("CHECK", label, name, ": DIFFERS | old:", paste(deparse(a), collapse = ""), "| new:", paste(deparse(b), collapse = ""))
+  }
+  same("design table", old$design, new$design); same("comparison list", old$comparisons, new$comparisons)
+  for (field in c("analysis", "normalisation")) {
+    if (!length(old[[field]])) compat_fail("CHECK", label, field, "settings: nothing recorded by the old version")
+    for (name in names(old[[field]])) same(name, old[[field]][[name]], new[[field]][[name]])
+  }
+  # expected once: the first copy after Run again in DIA, TMT and limpa leaves this figure out and says so
+  expected <- if (label == "again" && omic == "proteomics") "12_correlation_filtered_combined_plots.png"
+  left <- setdiff(old$copied, c(new$copied, expected))
+  if (length(left)) compat_fail("CHECK", label, "Copy: not copied:", paste(left, collapse = ", ")) else
+    cat("CHECK", label, "Copy: complete against the old version's", length(old$copied), "files", if (length(setdiff(old$copied, new$copied))) "(the correlation figure left out, as expected)", "\n")
+  page <- as.character(js(x, compat_text_js))
+  if (grepl("results were not copied|The report was not made", page)) compat_fail("CHECK", label, "Summary page says the results were not copied or the report not made")
+  if (grepl("not copied", page)) cat("CHECK", label, "Copy card:", substr(sub("^.*?([0-9]+ files? could not be copied|Files copied, but)", "\\1", page), 1L, 300L), "\n")
+  if (length(new$report)) cat("CHECK", label, "report made: yes,", length(new$report), "lines\n") else compat_fail("CHECK", label, "report made: no")
+  about <- function(text) unique(grep("formula|FDR|q-value|fold.change|comparison|contrast|normali[sz]", trimws(text), value = TRUE, ignore.case = TRUE))
+  cat("CHECK", label, "report lines on formula, thresholds, comparisons, normalisation: old only", length(setdiff(about(old$report), about(new$report))),
+    ", new only", length(setdiff(about(new$report), about(old$report))), "(information; the wording changed between versions)\n")
+  for (line in utils::head(setdiff(about(old$report), about(new$report)), 8L)) cat("CHECK", label, "report old only:", substr(line, 1L, 200L), "\n")
+})
+compat_notice <- function(x, label) {
+  shown <- js(x, "Array.from(document.querySelectorAll('.alert')).some(function(e){return e.checkVisibility() && /do not open by themselves/.test(e.innerText);})")
+  if (isFALSE(shown)) cat("CHECK", label, "reopen notice: gone\n") else compat_fail("CHECK", label, "reopen notice still on screen:", format(shown))
+}
+# One sample's values shuffled among its own rows, so that the old version's correlation filter leaves it out.
+compat_noisy <- function() {
+  set.seed(1231); shuffle <- function(file, rows, columns) {
+    table <- utils::read.delim(file, check.names = FALSE, quote = "", colClasses = "character"); chosen <- rows(table)
+    for (column in columns) table[[column]][chosen] <- sample(table[[column]][chosen])
+    utils::write.table(table, file, sep = "\t", quote = FALSE, row.names = FALSE)
+  }
+  if (omic == "proteomics") shuffle(h$e2e_lane_seed_path(lane), function(t) which(t$Run == utils::tail(sort(unique(t$Run)), 1L)), c("Precursor.Quantity", "Precursor.Normalised")) else
+    for (name in c(lane$seed_file, lane$assay2_file)) shuffle(file.path(h$.e2e_fixture_root(), lane$fixture_dir, name), function(t) seq_len(nrow(t)), "KO_3")
+}
+compat_removed <- function(x, results) {
+  design <- utils::read.delim(list.files(x$project_root, "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)[[1L]])
+  columns <- paste(unlist(lapply(results, function(r) names(r$table))), collapse = " ")
+  kept <- vapply(as.character(design[[1L]]), grepl, NA, x = columns, fixed = TRUE)
+  cat("SAMPLES old used", sum(kept), "of", nrow(design), "; left out:", paste(names(kept)[!kept], collapse = ", "), "\n")
+  if (all(kept)) compat_fail("SAMPLES the old version left no sample out, so this variant tests nothing")
+}
+# The settings of the old analysis, typed again before a new Run, so that its numbers can be compared.
+compat_options <- function(x) {
+  go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2)
+  if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch")
+}
 compat_compare <- function(x, label, since) step(paste(label, "comparison"), {
   stored <- list.files(file.path(out, "made"), "^results-old[.]rds$", recursive = TRUE, full.names = TRUE)
   old <- readRDS(stored[[1L]]); new <- compat_results(x)
-  if (!length(old)) cat("COMPARE", label, "NOTHING: the old version wrote no result table\n")
-  for (name in names(old)) cat("COMPARE", label, name, if (is.null(new[[name]])) "DIFFERS: not there now" else
-    if (new[[name]]$time < since) "NOT WRITTEN AGAIN: nothing to compare" else compat_table_line(old[[name]]$table, new[[name]]$table), "\n")
+  if (!length(old)) compat_fail("COMPARE", label, "the old version wrote no result table")
+  for (name in names(old)) {
+    line <- if (is.null(new[[name]])) "DIFFERS: not there now" else if (new[[name]]$time < since) "NOT WRITTEN AGAIN: nothing to compare" else compat_table_line(old[[name]]$table, new[[name]]$table)
+    cat("COMPARE", label, name, line, "\n")
+    if (!startsWith(line, "IDENTICAL")) compat_fail("COMPARE", label, name, line)
+  }
 })
+# A new DIA import groups runs by condition for the peptide Replicate Filter (NEWS); the old version grouped by replicate
+# number, and a design import carries no filter settings, so the box is set back before the press.
+compat_as_before <- function(x) {
+  click <- h$e2e_click_input_id
+  h$e2e_click_input_id <- function(driver, input_id, ...) {
+    if (grepl("peptide_qc-replicate_filter-apply_replicate_filter$", input_id)) set(x, id("qc", "peptide_qc-replicate_filter-replicate_group_column"), "replicates")
+    click(driver, input_id, ...)
+  }
+  cat("EXPECTED the peptide Replicate Filter is set to 'replicates', the old version's start value\n")
+}
 compat_make <- function() {
   x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   step("prepare", prepare(x))
+  mid <- NULL
+  if (grepl("-midqc", argument)) step("one Quality Control step, then the folder as it is now", {
+    if (omic == "proteomics") { qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600) } else {
+      qc_tab(x, "", "Intensity Filter"); press(x, id("qc", "intensity-apply_filter"), "Intensity Filter", 300) }
+    probe(x, "midqc"); Sys.sleep(5); mid <- file.path(tempdir(), "mid"); dir.create(mid)
+    stopifnot(all(file.copy(list.files(x$project_root, full.names = TRUE, all.files = TRUE, no.. = TRUE), mid, recursive = TRUE, copy.date = TRUE)))
+  })
   if (grepl("^ckpt", argument)) step("checkpoint", {
     qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600); probe(x, "qvalue")
     press(x, "proteomics_workflow-save_peptide_checkpoint", "Save peptide checkpoint", 300); note("checkpoint said", text_of(x, "proteomics_workflow-peptide_checkpoint_status"))
@@ -163,10 +274,16 @@ compat_make <- function() {
     step("qc", compat_qc(x)); step("choose", compat_choose(x)); step("normalise", compat_normalise(x, "old"))
     if (omic != "transcriptomics") step("export", export(x, "old"))
     step("options", { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2); if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
-    compat_analyse(x, "old"); compat_snap(x, "old"); saveRDS(compat_results(x), file.path(out, "results-old.rds"))
+    compat_analyse(x, "old"); compat_snap(x, "old"); saveRDS(compat_results(x), file.path(out, "results-old.rds")); saveRDS(compat_settings(x), file.path(out, "settings-old.rds"))
+    if (grepl("-drop", argument)) compat_removed(x, compat_results(x))
     if (omic %in% c("lipidomics", "metabolomics")) step("export with the analysis settings", { Sys.sleep(2); export(x, "old-late") })
   }
   compat_dump(x, "old"); stop_app(x)
+  # the old run above is the reference; what stays behind is the project as it was after the first step
+  if (!is.null(mid)) {
+    unlink(list.files(x$project_root, full.names = TRUE, all.files = TRUE, no.. = TRUE), recursive = TRUE)
+    stopifnot(all(file.copy(list.files(mid, full.names = TRUE, all.files = TRUE, no.. = TRUE), x$project_root, recursive = TRUE, copy.date = TRUE)))
+  }
 }
 compat_from_old <- function() {
   keep <- file.path(tempdir(), "old-project"); dir.create(keep); keep <- normalizePath(keep); old <- old_tree(compat_versions$old)
@@ -181,6 +298,7 @@ compat_from_old <- function() {
 }
 run_case <- function() {
   if (grepl("-wide", argument)) wide_data()
+  if (grepl("-drop", argument)) compat_noisy()
   if (compat_making) return(compat_make())
   kept <- compat_from_old(); route <- sub("-.*", "", argument)
   backup <- file.path(tempdir(), "backup"); dir.create(backup); all_of <- function(d) list.files(d, full.names = TRUE, all.files = TRUE, no.. = TRUE)
@@ -196,7 +314,7 @@ run_case <- function() {
     } else {
       step(L("open"), { start(x); reopen_project(x) }); compat_snap(x, L("reopened"))
       if (route == "session") {
-        step(L("load"), load_session(x, L("loaded"))); compat_answer(x, L("load"))
+        step(L("load"), load_session(x, L("loaded"))); compat_answer(x, L("load")); compat_notice(x, "load")
         if (grepl("-corr", argument)) { # what the copy's advice says: only the filter again (or skipped), then the analysis, then the copy
           how <- if (grepl("-corrskip", argument)) "skip" else "apply"
           step(L("filter again"), { go(x, tabs$norm); correlation(x, how, L("filter"), 0.45); probe(x, L("filter")) }); compat_answer(x, L("filter")); step(L("analysis"), analyse(x, L("filter"))); step(L("copy"), summarise(x, L("filter"), TRUE)); compat_dump(x, L("filter"))
@@ -211,13 +329,15 @@ run_case <- function() {
           x <- context("aud_compat"); x$project_root <- kept; step(L("open again"), { start(x); reopen_project(x) }); step(L("load again"), load_session(x, L("reloaded"))); compat_answer(x, L("load again"))
         }
         # the earlier run's recorded settings, typed again before Run, so that its numbers can be compared
-        since <- as.numeric(Sys.time()); step(L("earlier settings"), { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2)
-          if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
-        compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
-        since <- as.numeric(Sys.time()); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_compare(x, "renorm", since); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
+        since <- as.numeric(Sys.time()); step(L("earlier settings"), compat_options(x))
+        compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_checks(x, "again", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
+        since <- as.numeric(Sys.time()); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_compare(x, "renorm", since); compat_checks(x, "renorm", since); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
-        step(L("import"), { made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE); note(L("design files"), substring(made, nchar(kept) + 2L)); foreign_import(x, dirname(made[!grepl("backup|publication|summary", made)][[1L]]), L("own")) }); compat_answer(x, L("import")); compat_snap(x, L("imported"))
-        step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again"))); compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
+        step(L("import"), { made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE); note(L("design files"), substring(made, nchar(kept) + 2L)); foreign_import(x, dirname(made[!grepl("backup|publication|summary", made)][[1L]]), L("own")) }); compat_answer(x, L("import")); compat_notice(x, "import"); compat_snap(x, L("imported"))
+        if (lane_id == "prot_dia") compat_as_before(x)
+        step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again")))
+        step(L("earlier settings"), compat_options(x)); since <- as.numeric(Sys.time())
+        compat_analyse(x, L("again")); compat_compare(x, "reimport", since); compat_checks(x, "reimport", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
       }
     }
     stop_app(x); compat_log(side)
