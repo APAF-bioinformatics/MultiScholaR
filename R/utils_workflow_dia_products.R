@@ -2669,6 +2669,18 @@ diaRuvCovariatesCommit <- function(manager, parameters, run) {
     list(state_name = state_name, checkpoint = final, config = config, description = description)
 }
 
+#' Says that a file of an earlier covariates run is still in the project (DRAFT wording).
+#' @noRd
+sayDiaRuvEarlierFileLeft <- function(file) {
+    text <- sprintf(paste("The RUV-III covariates step is done. The file %s in %s is left from an earlier run and could not",
+        "be removed. It does not belong to this analysis: close any program that has it open, then delete it."),
+        basename(file), dirname(file))
+    logger::log_warn(logger::skip_formatter(text))
+    # without a window there is nobody to tell
+    tryCatch(shiny::showNotification(text, type = "warning", duration = NULL), error = function(error) NULL)
+    invisible(NULL)
+}
+
 #' The RUV covariates' publication half (KIT-111 D3), in the controller on both paths: the tab's state and the step's
 #' files and display, on the accepted head.
 #' @param run The compute half's run (`value`, `reference`); on the worker path the delivered product.
@@ -2726,8 +2738,12 @@ publishDIAReferenceRuvCovariates <- function(manager, settings, run, workflow, n
     }
     # A run without a search table leaves none behind: an earlier run's would be kept in the project and in the session
     # as this one's. Only after this run's files are published, so a failed run removes nothing.
-    if (!is.data.frame(saved$ruv_result$optimization_results)) removeWorkflowOwnFiles(
-        file.path(paths$protein_qc_dir, "ruv_covariates_optimization.tsv"), omicNormGuardTexts()$norm_unremoved)
+    # A file that cannot be removed (open in another program) does not undo the step, which is committed and published:
+    # the user is told which file is not this run's. A session takes no search table from a run that made none.
+    if (!is.data.frame(saved$ruv_result$optimization_results)) {
+        left <- file.path(paths$protein_qc_dir, "ruv_covariates_optimization.tsv")
+        tryCatch(removeWorkflowOwnFiles(left, "%s"), workflow_figure_unwritten = function(e) sayDiaRuvEarlierFileLeft(left))
+    }
     norm_data$ruv_covariates_complete <- TRUE
     accepted
 }
