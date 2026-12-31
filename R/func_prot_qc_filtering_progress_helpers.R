@@ -125,6 +125,70 @@ protStepDisplayLabels <- function(steps) {
 }
 
 # ----------------------------------------------------------------------------
+# Readable counts figures: a step's numbers, the titles and the legend fit at 1024 and 1366 pixels wide.
+# ----------------------------------------------------------------------------
+
+# Above this many steps the three bar charts cannot stand side by side: on screen they are stacked in a taller figure.
+PROT_COUNTS_LONG_STEPS <- 4L
+
+#' The number above each bar. It is turned upright when it is wider than the room of one bar; there is room above the
+#' tallest bar either way.
+#' @param mapping The label mapping. @param values The plotted numbers. @param steps The number of steps.
+#' @param panels How many bar charts stand side by side.
+#' @return A list of ggplot layers and scales.
+#' @noRd
+protCountsNumbers <- function(mapping, values, steps, panels) {
+  # pixels for one bar in the narrowest place (the Correlation Filtering tab at 1024 pixels): a long figure is read
+  # stacked (or in the wide saved copy), a short one at a third of the page
+  room <- (if (panels == 1L || steps > PROT_COUNTS_LONG_STEPS) 250 else 100) / steps
+  turned <- 7 * max(0L, nchar(as.character(values[!is.na(values)]))) > room
+  list(
+    if (turned) ggplot2::geom_text(mapping, angle = 90, hjust = -0.15, vjust = 0.5, size = 3) else
+      ggplot2::geom_text(mapping, vjust = -0.5, size = 4),
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.05, if (turned) 0.3 else 0.12)))
+  )
+}
+
+#' A line chart's legend kept clear of the edge; with many steps, whose colours grow alike, neighbouring steps also
+#' have different point shapes.
+#' @noRd
+protCountsStepLegend <- function(plot, steps) {
+  plot <- plot + ggplot2::theme(plot.margin = ggplot2::margin(5.5, 16, 5.5, 5.5))
+  # beside the legend of a narrow figure the axis title needs two lines
+  plot$labels$x <- sub("Run ID ", "Run ID\n", plot$labels$x, fixed = TRUE)
+  if (length(steps) <= PROT_COUNTS_LONG_STEPS) return(plot)
+  plot + ggplot2::aes(shape = factor(step, levels = steps)) + ggplot2::labs(shape = "Step") +
+    ggplot2::scale_shape_manual(values = rep_len(c(16, 17, 15, 3, 8), length(steps)), labels = protStepDisplayLabels)
+}
+
+#' A bar chart with its title on as many lines as `width` characters need.
+#' @noRd
+protCountsTitle <- function(plot, width, size = NULL) {
+  plot$labels$title <- paste(strwrap(plot$labels$title, width), collapse = "\n")
+  # side by side on screen: smaller, and using the chart's whole width, not only the part right of its axis
+  if (is.null(size)) plot else
+    plot + ggplot2::theme(plot.title = ggplot2::element_text(size = size), plot.title.position = "plot")
+}
+
+#' The height, in pixels, of the picture under the correlation filter (the final data's PCA above this counts figure):
+#' 500 pixels leave the charts too little room to hold their numbers.
+#' @noRd
+protCountsFinalHeight <- function(grid) if (isTRUE(attr(grid, "tall"))) 2000 else 1300
+
+#' The five charts as one figure: three bar charts side by side above the two line charts, or, `stacked`, one below
+#' the other.
+#' @noRd
+protCountsGrid <- function(bars, lines, stacked) {
+  if (stacked) {
+    # beside its long legend a line chart is narrow: its title wraps sooner, or it runs into the legend's title
+    return(do.call(gridExtra::arrangeGrob, c(lapply(bars, protCountsTitle, width = 40),
+      lapply(lines, protCountsTitle, width = 20), list(ncol = 1))))
+  }
+  gridExtra::arrangeGrob(gridExtra::arrangeGrob(grobs = bars, ncol = 3), gridExtra::arrangeGrob(lines[[1]], ncol = 1),
+    gridExtra::arrangeGrob(lines[[2]], ncol = 1), heights = c(1, 1, 1))
+}
+
+# ----------------------------------------------------------------------------
 # updateProteinFiltering
 # ----------------------------------------------------------------------------
 #' @title Update and Visualize Filtering Progress
@@ -436,6 +500,9 @@ updateProteinFiltering <- function(data, step_name,
   # Hand the updated filtering_progress object back to its owner
   writeWorkflowFilteringProgress(progress_owner, filtering_progress)
 
+  step_count <- length(filtering_progress@steps)
+  bar_panels <- if (!is_protein_quant || !all(is.na(filtering_progress@total_peptides))) 3L else 1L
+
   # Create base protein count plot (always shown)
   message("   [updateProteinFiltering] Generating P1 (Protein Count Bar)...")
   p1 <- ggplot(data.frame(
@@ -443,10 +510,7 @@ updateProteinFiltering <- function(data, step_name,
     proteins = filtering_progress@proteins
   ), aes(x = step, y = proteins)) +
     geom_bar(stat = "identity", fill = "steelblue", width = 0.7) +
-    geom_text(aes(label = proteins),
-      vjust = -0.5,
-      size = 4
-    ) +
+    protCountsNumbers(aes(label = proteins), filtering_progress@proteins, step_count, bar_panels) +
     scale_x_discrete(labels = protStepDisplayLabels) +
     labs(
       title = "Number of Proteins",
@@ -518,10 +582,7 @@ updateProteinFiltering <- function(data, step_name,
         total_peptides = filtering_progress@total_peptides
       ), aes(x = step, y = total_peptides)) +
         geom_bar(stat = "identity", fill = "forestgreen", width = 0.7) +
-        geom_text(aes(label = total_peptides),
-          vjust = -0.5,
-          size = 4
-        ) +
+        protCountsNumbers(aes(label = total_peptides), filtering_progress@total_peptides, step_count, bar_panels) +
         scale_x_discrete(labels = protStepDisplayLabels) +
         labs(
           title = "Total Unique Peptides (from last peptide data)",
@@ -616,10 +677,7 @@ updateProteinFiltering <- function(data, step_name,
       total_peptides = filtering_progress@total_peptides
     ), aes(x = step, y = total_peptides)) +
       geom_bar(stat = "identity", fill = "forestgreen", width = 0.7) +
-      geom_text(aes(label = total_peptides),
-        vjust = -0.5,
-        size = 4
-      ) +
+      protCountsNumbers(aes(label = total_peptides), filtering_progress@total_peptides, step_count, bar_panels) +
       scale_x_discrete(labels = protStepDisplayLabels) +
       labs(
         title = "Total Unique Peptides",
@@ -708,6 +766,13 @@ updateProteinFiltering <- function(data, step_name,
       scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"), labels = protStepDisplayLabels)
   }
 
+  if (bar_panels == 3L) {
+    p4 <- protCountsStepLegend(p4, filtering_progress@steps)
+    p5 <- protCountsStepLegend(p5, filtering_progress@steps)
+  } else {
+    p4 <- protCountsStepLegend(p4, filtering_progress@steps)
+  }
+
   # Create plot list based on data type
   plot_list <- list(
     proteins_total = p1,
@@ -758,17 +823,14 @@ updateProteinFiltering <- function(data, step_name,
         if (!is_protein_quant || !all(is.na(filtering_progress@total_peptides))) {
           # Create full grid with all plots if peptide data exists
           message("      Combining all 5 plots...")
-          grid1 <- gridExtra::arrangeGrob(p1, p2, p3, ncol = 3)
-          grid2 <- gridExtra::arrangeGrob(p4, ncol = 1)
-          grid3 <- gridExtra::arrangeGrob(p5, ncol = 1)
-
-          # Use arrangeGrob to prevent immediate drawing, which might double-render
-          grid_plot <- gridExtra::arrangeGrob(
-            grid1,
-            grid2,
-            grid3,
-            heights = c(1, 1, 1)
-          )
+          # arrangeGrob does not draw, so nothing is rendered twice. The saved copy is wide and keeps the three bar
+          # charts side by side; on screen a long history is stacked (`tall` asks the page for the taller figure).
+          tall <- step_count > PROT_COUNTS_LONG_STEPS
+          saved_grid <- protCountsGrid(lapply(list(p1, p2, p3), protCountsTitle, width = 34), list(p4, p5), FALSE)
+          grid_plot <- if (tall) protCountsGrid(list(p1, p2, p3), list(p4, p5), TRUE) else
+            protCountsGrid(lapply(list(p1, p2, p3), protCountsTitle, width = 20, size = 12),
+              lapply(list(p4, p5), protCountsTitle, width = 40), FALSE)
+          attr(grid_plot, "tall") <- tall
         } else {
           # For protein_quant_table without peptide data, only show protein plots
           message("      Combining protein plots (p1, p4)...")
@@ -778,6 +840,7 @@ updateProteinFiltering <- function(data, step_name,
             ncol = 1,
             heights = c(1, 1)
           )
+          saved_grid <- grid_plot
         }
 
         message(sprintf("      Memory after grid creation: %s", format(sum(gc()[, 2]), units = "auto")))
@@ -791,7 +854,7 @@ updateProteinFiltering <- function(data, step_name,
               sprintf("%s_combined_plots.%s", step_name, fmt)
             )
             saveFigureFile(filename,
-              plot = grid_plot,
+              plot = saved_grid,
               width = 15,
               height = if (!is_protein_quant || !all(is.na(filtering_progress@total_peptides))) 18 else 12,
               dpi = 300

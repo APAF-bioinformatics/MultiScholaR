@@ -122,8 +122,10 @@ renderProtNormFinalQcPlot <- function(
     if (final_qc_state$mode == "combined") {
       messageFn("   [final_qc_plot] Drawing PCA + Filtering Progression...")
       gridNewpageFn()
+      # a stacked counts figure gets most of the (taller) picture
+      heights <- if (isTRUE(attr(final_qc_state$finalFilteringPlot, "tall"))) c(0.25, 0.75) else c(0.4, 0.6)
       pushViewportFn(
-        viewportFn(layout = gridLayoutFn(2, 1, heights = c(0.4, 0.6)))
+        viewportFn(layout = gridLayoutFn(2, 1, heights = heights))
       )
 
       pushViewportFn(viewportFn(layout.pos.row = 1))

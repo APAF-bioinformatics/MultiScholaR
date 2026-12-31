@@ -279,6 +279,15 @@ protNormFrameServer <- function(input, output, session, context) {
   registerProtNormRuvDiagnosticsRequests(input, context$selected_tab, workflowData, normData, context$add_log)
   # KIT-122 (audit F2): the RUV summary reads its run's mode and grouping from the session's owner.
   registerProtNormRenderOutputs(output = output, normData = normData, getManagerFn = \() workflowData$state_manager)
+  # A long history's counts figure is stacked: it gets the height for it (CSS in `protQcStepGroupUi()`).
+  shiny::observe(shinyjs::toggleClass(id = "post_norm_filtering_summary", class = "omic-figure-tall-plot",
+    condition = isTRUE(attr(normData$post_norm_filtering_plot, "tall"))))
+  # Under the correlation filter the counts figure shares the picture with the PCA: it always gets more height.
+  shiny::observe({
+    grid <- normData$final_filtering_plot
+    for (height in c(1300, 2000)) shinyjs::toggleClass(id = "final_qc_plot", class = paste0("omic-figure-final-", height),
+      condition = !is.null(grid) && protCountsFinalHeight(grid) == height)
+  })
   invisible(normData)
 }
 
