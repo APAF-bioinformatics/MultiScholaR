@@ -578,17 +578,122 @@ studyParameterCleanupCount <- function(results, which, record = NULL) {
         studyParameterRecordOutcome(record, "peptide_accession_cleanup", paste0("protein_groups_", which)) %||% "N/A"
 }
 
-#' A proteomics analysis whose record holds no Protein Replicate Filter prints no settings for it, which would read as
-#' applied, and one line that says it was not applied (DRAFT wording, VAL-41). Without a complete record, as before.
-#' @param sections Argument or configuration sections.
-#' @param analysis_record The analysis record or NULL.
-#' @param workflow_type The route's workflow type; DIA with limpa has no such step.
-#' @return `list(sections, line)`.
+#' The record's facts for study_parameters.txt: of the record; in the application with no record to be had, facts that
+#' say nothing (every step "not recorded"); for a scripted call with no record, NULL (the file is as before).
 #' @noRd
-studyParameterReplicateFilter <- function(sections, analysis_record, workflow_type) {
-    left_out <- isTRUE(workflow_type %in% c("DIA", "LFQ", "TMT")) && !is.null(analysis_record) &&
-        isFALSE(reportStep(reportRecordFacts(analysis_record), "protein_replicate_filtered")$applied)
-    if (!left_out) return(list(sections = sections, line = NULL))
-    list(sections = sections[!names(sections) %in% "removeProteinsWithOnlyOneReplicate"],
-        line = "Protein Replicate Filter: not applied in this analysis")
+studyParameterFacts <- function(analysis_record, manager) {
+    if (!is.null(analysis_record)) return(reportRecordFacts(analysis_record))
+    if (!inherits(manager, "DIAStateAdapter") || !usesDIAReferenceStates(manager)) return(NULL)
+    list(complete = FALSE, steps = list(), states = character(), unnamed = NULL)
+}
+
+#' The proteomics filter, imputation and normalisation sections, each with its step's name on the pages and the states
+#' that say it ran. Argument records of functions and general settings are not steps and are not listed.
+#' @noRd
+studyParameterSteps <- function(workflow_type) {
+    step <- function(name, ...) list(name = name, states = c(...))
+    between <- step("Between-Sample Normalisation", "normalized", "ruv_corrected", "protein_normalised")
+    correlation <- step("Correlation filter", "correlation_filtered")
+    # RUV is read from the outcomes, not from a state
+    ruv <- step("RUV-III")
+    list(srlQvalueProteotypicPeptideClean = step("Q-Value Filter", "qvalue_filtered"),
+        filterMinNumPeptidesPerProtein = if (identical(workflow_type, "DIA_LIMPA"))
+            step("Peptide Count Filter", "peptide_count_filtered", "protein_peptide_filtered") else
+            step("Protein Evidence", "protein_peptide_filtered"),
+        rollUpPrecursorToPeptide = step("Precursor Rollup", "precursor_rollup"),
+        peptideIntensityFiltering = step("Intensity Filter", "intensity_filtered"),
+        filterMinNumPeptidesPerSample = step("Sample Quality", "sample_filtered"),
+        removePeptidesWithOnlyOneReplicate = step("Replicate Filter", "replicate_filtered"),
+        peptideMissingValueImputation = step("Imputation", "imputed"),
+        chooseBestProteinAccession = step("Accession Cleanup", "protein_accession_cleaned", "peptide_accession_cleaned"),
+        removeRowsWithMissingValuesPercent = step("Protein Intensity Filter", "protein_intensity_filtered"),
+        removeProteinsWithOnlyOneReplicate = step("Protein Replicate Filter", "protein_replicate_filtered"),
+        limpaDpcQuant = step("DPC Quantification", "protein_dpc_quant"),
+        limpaProteinNormalisation = step("Between-Sample Normalisation", "protein_normalised"),
+        normaliseBetweenSamples = between, pearsonCorForSamplePairs = correlation, proteinTechRepCorrelation = correlation,
+        ruvCovariates = ruv, ruvIII_C_Varying = ruv)
+}
+
+#' Whether one of these steps is in the analysed table's line: TRUE, FALSE, or NA where the record does not say.
+#' @noRd
+studyParameterStepApplied <- function(facts, states) {
+    if (!length(states)) {
+        steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "protein_ruv_covariates")), facts$steps)
+        applied <- vapply(steps, function(step) isTRUE(step$outcomes$ruv_applied), logical(1))
+        if (any(applied)) return(TRUE)
+        recorded <- any(vapply(steps, function(step) isFALSE(step$outcomes$ruv_applied), logical(1)))
+        return(if (recorded || isTRUE(facts$complete)) FALSE else NA)
+    }
+    applied <- vapply(states, function(state) reportStep(facts, state)$applied, logical(1))
+    if (any(applied %in% TRUE)) TRUE else if (anyNA(applied)) NA else FALSE
+}
+
+#' Keep study_parameters.txt to the analysed table's own line (DRAFT wording, VAL-41): a section whose step was not
+#' applied is replaced by one line; where the record does not say, it keeps its settings and is marked.
+#' @param s4_params,config_list The two sets of sections.
+#' @param facts `studyParameterFacts()`, or NULL (nothing changes).
+#' @param workflow_type The route's workflow type.
+#' @return `list(s4_params, config_list, lines, unknown)`: the lines for the steps not applied, and the step's name of
+#'   each section the record does not speak of.
+#' @noRd
+studyParameterStepSections <- function(s4_params, config_list, facts, workflow_type) {
+    out <- list(s4_params = s4_params, config_list = config_list, lines = character(), unknown = character())
+    if (is.null(facts)) return(out)
+    steps <- studyParameterSteps(workflow_type)
+    present <- intersect(names(steps), c(names(s4_params), names(config_list)))
+    applied <- vapply(present, function(section) studyParameterStepApplied(facts, steps[[section]]$states), logical(1))
+    left <- present[applied %in% FALSE]
+    out$s4_params <- s4_params[!names(s4_params) %in% left]
+    out$config_list <- config_list[!names(config_list) %in% left]
+    names_of <- function(sections) vapply(sections, function(section) steps[[section]]$name, "")
+    if (length(left)) out$lines <- paste0(unique(unname(names_of(left))), ": not applied in this analysis")
+    out$unknown <- stats::setNames(unname(names_of(present[is.na(applied)])), present[is.na(applied)])
+    out
+}
+
+#' Put above the settings of a step the record does not speak of the line that says so. The line starts with "#", which
+#' the reports' reader of the file passes over, so they read the settings as before.
+#' @param lines The "Workflow Parameters" block.
+#' @param unknown Step names by section name.
+#' @noRd
+studyParameterMarkUnknown <- function(lines, unknown) {
+    for (section in names(unknown)) {
+        note <- paste0("  # ", unknown[[section]],
+            ": not recorded whether this step was applied. Settings of the project:")
+        headers <- c(sprintf("[%s]", section), paste0(section, ":"),
+            paste0(tools::toTitleCase(gsub("[._]", " ", section)), ":"))
+        for (at in rev(which(lines %in% headers))) lines <- append(lines, note, after = at)
+    }
+    lines
+}
+
+#' The lipidomics and metabolomics status blocks, from the record. A step the record does not speak of is "not
+#' recorded", never "No" or "Not Applied"; RUV factors that are in the model are said so (DRAFT wording). The new keys
+#' are not "Applied" or "Status", which the reports would read as no.
+#' @param lines The file's lines.
+#' @param facts `studyParameterFacts()`, or NULL (nothing changes).
+#' @return `lines`.
+#' @noRd
+studyParameterOmicsStatus <- function(lines, facts) {
+    if (is.null(facts)) return(lines)
+    operations <- vapply(facts$steps, function(step) as.character(step$operation %||% ""), "")
+    replace_in <- function(heading, old, new) {
+        start <- match(heading, lines)
+        if (is.na(start) || is.null(new)) return()
+        at <- start + 2L
+        if (identical(lines[[at]], old)) lines[[at]] <<- new
+    }
+    unrecorded <- function(pattern) if (!isTRUE(facts$complete) && !any(grepl(pattern, operations))) "* Whether applied: not recorded"
+    replace_in("ITSD Normalization:", "* Applied: No", unrecorded("_itsd_normalisation$"))
+    replace_in("Log Transformation:", "* Applied: No", unrecorded("_log2$"))
+    ruv <- facts$steps[grepl("_ruv$", operations)]
+    outcomes <- if (length(ruv)) ruv[[length(ruv)]]$outcomes
+    k <- unlist(outcomes$ruv_k_per_assay)
+    in_model <- length(unlist(outcomes$ruv_design)) && any(k > 0, na.rm = TRUE)
+    words <- if (in_model) {
+        paste0("* RUV factors in the model: ", if (length(k) == 1L) k else paste(names(k), k, sep = " ", collapse = ", "),
+            "; values not corrected")
+    } else unrecorded("_ruv$")
+    replace_in("RUV-III Batch Correction:", "* Status: Not Applied", words)
+    lines
 }

@@ -133,12 +133,11 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     limpa_method <- studyParameterRecordOutcome(analysis_record, "protein_between_sample_normalisation", "norm_method")
     s4_params <- studyParameterUsedValues(s4_params, recorded, limpa_method)
     config_list <- studyParameterUsedValues(config_list, recorded, limpa_method)
-    not_filtered <- studyParameterReplicateFilter(s4_params, analysis_record,
-        if (identical(omic_type, "proteomics")) workflow_type else NA_character_)
-    s4_params <- not_filtered$sections
-    if (!is.null(not_filtered$line)) {
-        config_list <- config_list[!names(config_list) %in% "removeProteinsWithOnlyOneReplicate"]
-    }
+    facts <- studyParameterFacts(analysis_record, manager)
+    by_step <- studyParameterStepSections(s4_params, config_list,
+        if (identical(omic_type, "proteomics")) facts, workflow_type)
+    s4_params <- by_step$s4_params
+    config_list <- by_step$config_list
 
     # Every formula printed is the one the analysis record says was fitted: the settings the object and the
     # configuration carry can be the design's, edited since on the analysis page. Local copies only.
@@ -909,7 +908,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # Add Protein Filtering Summary
     output_lines <- c(output_lines, studyParameterProteinCountLines(studyParameterAnalysedProteins(manager, analysis_record), analysis_record))
 
-    if (!is.null(not_filtered$line)) output_lines <- c(output_lines, not_filtered$line, "")
+    if (length(by_step$lines)) output_lines <- c(output_lines, by_step$lines, "")
 
     # Add configuration parameters (now includes S4 parameters)
     config_lines <- c(
@@ -1109,7 +1108,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     cat("WORKFLOW ARGS: Adding config lines to output\n")
-    output_lines <- c(output_lines, config_lines)
+    output_lines <- c(output_lines, studyParameterMarkUnknown(config_lines, by_step$unknown))
+    if (!identical(omic_type, "proteomics")) output_lines <- studyParameterOmicsStatus(output_lines, facts)
 
     # KIT-033: every step of the analysis record with its declared parameters, values as the record carries them.
     if (!is.null(analysis_record)) {
