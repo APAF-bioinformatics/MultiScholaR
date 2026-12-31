@@ -103,13 +103,19 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
     # not the source tree. Unset, nothing changes.
     run_app = if (identical(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED"), "1")) local({
       app_project_dir <- project_dir
-      function() {
+      said <- tempfile("e2e-installed-")
+      structure(function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
         options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
-        library(MultiScholaR)
-        run_app(test_mode = TRUE)
-      }
+        # base:: by name: shinytest2 replaces library() in the app process with one that loads this source tree
+        base::library(MultiScholaR)
+        path <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
+        cat(path, "\n", sep = "", file = said)
+        # an installed package has Meta/package.rds, a source tree does not
+        if (!file.exists(file.path(path, "Meta", "package.rds"))) stop("not the installed package: ", path)
+        MultiScholaR::run_app(test_mode = TRUE)
+      }, said = said)
     }) else local({
       app_project_dir <- project_dir
       function() {
@@ -154,11 +160,18 @@ e2e_new_app_driver <- function(
   }
 
   AppDriver <- shinytest2::AppDriver
+  app_dir <- e2e_launch_spec(launch_surface)
+  # an installed run says once per test process which folder the app loaded
+  said <- attr(app_dir, "said")
+  on.exit(if (!is.null(said) && file.exists(said) && !isTRUE(getOption("multischolar.e2e_installed_said"))) {
+    cat("E2E installed package, app loaded from:", readLines(said), "\n")
+    options(multischolar.e2e_installed_said = TRUE)
+  })
   do.call(
     AppDriver$new,
     c(
       list(
-        app_dir = e2e_launch_spec(launch_surface),
+        app_dir = app_dir,
         name = e2e_sanitize_id(case_id),
         variant = e2e_platform_variant(),
         seed = seed,
