@@ -30,7 +30,7 @@ test_that("A18 clashing or empty sample names are refused", {
 test_that("A20 a design saved with no comparisons says so", {
   msg <- uxFn("protDesignSaveSuccessMessage")
   expect_match(msg(data.frame()), "saved without comparisons", fixed = TRUE)
-  expect_match(msg(NULL), "compare every pair of groups", fixed = TRUE)
+  expect_match(msg(NULL), "needs at least one", fixed = TRUE)
   expect_identical(msg(data.frame(a = 1)), "Design matrix and comparisons saved successfully!")
 })
 

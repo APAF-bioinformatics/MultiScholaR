@@ -181,13 +181,12 @@ omicsSampleRemovalRefusal <- function(omic_type, design, sample_id, group_id, sa
     emptied <- setdiff(unique(groups[!is.na(groups)]), unique(groups[!present %in% samples & !is.na(groups)]))
     if (length(emptied)) return(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
         paste(emptied, collapse = ", ")))
-    # KIT-128 (trxDesignCheck): the transcriptomics design needs two biological units in every group (RUVs and RUVIII need
-    # replicates); a transcriptomics state has one sample per unit, because the design step sums technical replicates.
-    if (identical(omic_type, "transcriptomics")) {
-        left <- table(groups[!present %in% samples & !is.na(groups)])
-        small <- names(left)[left < 2L & names(left) %in% unique(groups[present %in% samples])]
-        if (length(small)) return(sprintf("Removing these samples would leave fewer than two samples in the group %s; the analysis needs at least two in every group.",
-            paste(small, collapse = ", ")))
+    # A group may keep one sample: the analysis refuses its comparisons (`daOneSampleReasons`). The RNA design needs one
+    # group of two ordinary samples (not pooled or QC, as `trxDesignCheck` counts), from which the variation is
+    # estimated; its state has one sample per unit, because the design step sums technical replicates.
+    ordinary <- omicsDesignSampleRoles(design) == "sample"
+    if (identical(omic_type, "transcriptomics") && !anyDuplicated(groups[ordinary & !present %in% samples & !is.na(groups)])) {
+        return("Removing these samples would leave no group with two samples; the analysis needs at least one.")
     }
     NULL
 }
@@ -196,7 +195,7 @@ omicsSampleRemovalRefusal <- function(omic_type, design, sample_id, group_id, sa
 #' Refused (class `omics_sample_removal_invalid`) when no sample is chosen, a sample is not in the design, no sample would
 #' stay, or a group would be left with no sample (its comparisons could not be made). The removal is recorded in
 #' `args$sample_removals` (the sample, named, with its group) and the last call's in `args$sample_removal_last`.
-#' A transcriptomics removal is also refused when a group would keep fewer than two samples (KIT-128).
+#' A transcriptomics removal is also refused when no group would keep two samples.
 #' @param binding The omic's declaration binding.
 #' @param object The omic's state.
 #' @param samples The samples to remove.
