@@ -225,6 +225,7 @@ wcb_peptide <- function(tools) {
 
 test_that("a large DIA table: Imputation runs with the worker", {
     skip_if(!wcb_case %in% c("first", "back"), "COUNTS_BIG_CASE not set")
+    skipIfLoadedFromSource()
     skip_if_no_e2e_browser()
     lane <- read_e2e_manifest()[["prot_dia"]]
     driver <- wcb_window(paste0("ux-wcb-", wcb_case), lane, wcb_tables(lane, if (wcb_case == "first") 27L else 15L))
@@ -277,6 +278,7 @@ for (wcb_lane in c("prot_dia", "prot_lfq", "prot_tmt")) local({
     lane_id <- wcb_lane
     test_that(paste(lane_id, "no figure holds the counts of an undone step or of the file before"), {
         skip_if(wcb_case != "trim", "COUNTS_BIG_CASE not set")
+        skipIfLoadedFromSource()
         skip_if_no_e2e_browser()
         unlink(wcb_log)
         lane <- read_e2e_manifest()[[lane_id]]
@@ -375,6 +377,7 @@ wcb_checkpoint_said <- function(driver) as.character(e2e_call_driver_method(driv
 
 test_that("a large DIA table: the steps straight through, or through a saved peptide checkpoint and a restart", {
     skip_if(!wcb_case %in% c("straight", "workaround"), "COUNTS_BIG_CASE not set")
+    skipIfLoadedFromSource()
     skip_if_no_e2e_browser()
     lane <- read_e2e_manifest()[["prot_dia"]]
     name <- "ux-wcb-workaround"
@@ -390,7 +393,8 @@ test_that("a large DIA table: the steps straight through, or through a saved pep
     first <- wcb_peptide(tools)
     message("WCB RESULT first pass Imputation: ", first)
     if (wcb_case == "workaround") {
-        expect_false(first)
+        # the first pass now succeeds; the case stays to cover checkpoint, restart and the later steps on a large table
+        expect_true(first)
         wcb_click(driver, "save_peptide_checkpoint")
         until <- Sys.time() + 600
         while (!nzchar(wcb_checkpoint_said(driver)) && Sys.time() < until) Sys.sleep(5)

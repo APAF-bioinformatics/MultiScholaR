@@ -612,6 +612,10 @@ test_that("(W3, F108-03) a save the integration gate refuses shows the gate's wa
     config$integration$write <- function(workflowData, path) {
         written <<- c(written, path)
         writeLines("integration", path)
+        # as the real writer: the integration input's folder and manifest beside the file
+        folder <- file.path(dirname(path), "transcriptomics")
+        dir.create(folder, showWarnings = FALSE)
+        writeLines("{}", file.path(folder, "integration_input.json"))
     }
     args <- function(...) file.path(paths$source_dir, "study_parameters.txt")
     record <- function(manager, path) invisible(path)
@@ -808,7 +812,8 @@ test_that("a design saved without comparisons: the report's sentence and the ana
     chosen_by = WORKFLOW_ALL_PAIRS_MARK), table, sep = "\t", row.names = FALSE, quote = FALSE)
   expect_identical(reportComparisonsText(dir),
     "for every pair of groups, because the design was saved without comparisons (2 comparisons: A_vs_B, A_vs_C)")
-  expect_identical(daAllPairsNote("groupA-groupB", NULL, "groupA-groupB"),
-    "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB")
-  expect_identical(daAllPairsNote("x", data.frame(contrasts = "x"), "x"), "x")
+  old <- list(schema = "dia.da_results.v1", comparisons_generated = TRUE, contrasts = data.frame(contrasts = "groupA-groupB"))
+  expect_identical(daAllPairsNote("groupA-groupB", old), paste0("The results shown compare every pair of groups, because ",
+    "the design had no comparisons when the analysis was run (1 comparison).\ngroupA-groupB"))
+  expect_identical(daAllPairsNote("x"), "x")
 })

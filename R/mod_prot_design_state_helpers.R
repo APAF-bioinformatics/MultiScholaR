@@ -146,7 +146,8 @@ finishProtDesignPostCheckpoint <- function(workflowData, qcTrigger, successMessa
 
 
   updatedStatus <- workflowData$tab_status
-  updatedStatus$design_matrix <- "complete"
+  # no success text: an import whose design files could not be written
+  updatedStatus$design_matrix <- if (is.null(successMessage)) "pending" else "complete"
   workflowData$tab_status <- updatedStatus
 
   if (!is.null(successNotificationId)) {
@@ -154,8 +155,9 @@ finishProtDesignPostCheckpoint <- function(workflowData, qcTrigger, successMessa
   }
   # A design saved without comparisons keeps its notice on screen longer; a normal save is unchanged.
   notes <- takeProtDesignImportNotes()
-  shiny::showNotification(paste(c(successMessage, notes), collapse = " "), type = "message",
-    duration = if (length(notes) || grepl("without comparisons", successMessage, fixed = TRUE)) 20 else 5)
+  said <- c(successMessage, notes)
+  if (length(said)) shiny::showNotification(paste(said, collapse = " "), type = "message",
+    duration = if (length(notes) || any(grepl("without comparisons", said, fixed = TRUE))) 20 else 5)
 }
 
 #' Run what a caller does after the post-checkpoint (KIT-412): at once when it ran in process, when the background

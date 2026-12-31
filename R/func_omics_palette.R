@@ -137,8 +137,7 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     gp <- plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
     grid::grid.newpage()
     # 0.92: the same margin for the app's device drawing text wider than it measures it
-    lines <- omicsWrapText(title[[1L]], 0.92 * grDevices::dev.size("in")[[1L]], function(text)
-        grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
+    lines <- omicsHeatmapTitleLines(title[[1L]], gp, grDevices::dev.size("in")[[1L]])
     heading <- grid::textGrob(paste(lines, collapse = "\n"), gp = gp)
     grid::pushViewport(grid::viewport(layout = grid::grid.layout(2L, 1L, heights = grid::unit.c(
         grid::grobHeight(heading) + grid::unit(4, "mm"), grid::unit(1, "null")))))
@@ -150,6 +149,28 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     on.exit(grid::popViewport(), add = TRUE, after = FALSE)
     plot@column_title <- character(0)
     invisible(do.call(ComplexHeatmap::draw, c(list(plot, newpage = FALSE), args)))
+}
+
+#' The lines of a heat map title drawn over a picture `inches` wide, measured on the current device.
+#' @noRd
+omicsHeatmapTitleLines <- function(title, gp, inches) {
+    # 0.92: the same margin for the app's device drawing text wider than it measures it
+    omicsWrapText(title, 0.92 * inches, function(text)
+        grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
+}
+
+#' Whether a heat map title is broken into other lines at another width of the screen's picture, in pixels at 72 to the
+#' inch. Both widths are measured on one scratch device, so that nothing of the heat map is drawn.
+#' @noRd
+omicsHeatmapTitleRewraps <- function(title, gp, from, to) {
+    omicsOnScratchDevice(to / 72, 1, device = omicsTextDevice(),
+        code = !identical(omicsHeatmapTitleLines(title, gp, from / 72), omicsHeatmapTitleLines(title, gp, to / 72)))
+}
+
+#' The device a png is written with (ggsave and renderPlot take ragg's when it is installed).
+#' @noRd
+omicsTextDevice <- function() {
+    if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
 }
 
 #' Whether the title of a heat map, centred over it, lies within the picture: found on a scratch device of the same
@@ -176,16 +197,16 @@ omicsHeatmapTitleFits <- function(plot, args) {
 #' A ggplot figure whose title or subtitle would be cut off in a file of this size gets it on further lines, at its own
 #' alignment; a figure whose titles fit, and anything that is not a ggplot, is returned as it is.
 #' @param width,height The file, in inches.
+#' @param dpi The file's own: ggplot2 keeps what it measured, so a measurement at another dpi moves labels in the file.
 #' @noRd
-omicsFitFigureTitle <- function(figure, width, height) {
+omicsFitFigureTitle <- function(figure, width, height, dpi = 300) {
     if (!inherits(figure, "ggplot")) return(figure)
     elements <- c(title = "plot.title", subtitle = "plot.subtitle")
     texts <- Filter(function(text) is.character(text) && length(text) == 1L && nzchar(text),
         stats::setNames(lapply(names(elements), function(name) figure$labels[[name]]), names(elements)))
     if (!length(texts)) return(figure)
-    # the device ggsave writes a png with, so that the text is measured as it will be drawn
-    device <- if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
-    wrapped <- omicsOnScratchDevice(width, height, device = device, code = {
+    # measured on the device ggsave writes a png with, as the text will be drawn
+    wrapped <- omicsOnScratchDevice(width, height, device = omicsTextDevice(), res = dpi, code = {
         table <- ggplot2::ggplotGrob(figure)
         inches <- function(at) if (length(at)) sum(grid::convertWidth(table$widths[at], "in", valueOnly = TRUE)) else 0
         theme <- ggplot2::theme_get() + figure$theme
@@ -211,10 +232,10 @@ omicsFitFigureTitle <- function(figure, width, height) {
 
 #' `code` run on a bitmap device of this size that is thrown away, the current device kept.
 #' @noRd
-omicsOnScratchDevice <- function(width, height, code, device = grDevices::png) {
+omicsOnScratchDevice <- function(width, height, code, device = grDevices::png, res = 300) {
     current <- grDevices::dev.cur()
     file <- tempfile(fileext = ".png")
-    device(file, width = width, height = height, units = "in", res = 150)
+    device(file, width = width, height = height, units = "in", res = res)
     on.exit({
         grDevices::dev.off()
         if (current > 1L) grDevices::dev.set(current)

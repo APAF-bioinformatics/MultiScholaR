@@ -105,6 +105,28 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
         paste(listed, collapse = "; ")), class = "omics_da_design_values_missing")
 }
 
+#' What the page says before Run when a sample has no value in a column of the formula: `assertOmicsDaDesignValues()`'s
+#' message over the samples of the assays, or NULL. Any other error is left to the run.
+#' @param design,formula,sample_column As there.
+#' @param assay_list The assays; their column names hold the samples of the data.
+#' @return The message, or NULL.
+#' @noRd
+omicsDaDesignValuesRefusal <- function(design, formula, assay_list, sample_column) {
+    tryCatch({
+        assertOmicsDaDesignValues(design, formula, unlist(lapply(assay_list, names), use.names = FALSE), sample_column)
+        NULL
+    }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
+}
+
+#' A missing-design-value message as a page says it before Run is pressed: without "The differential analysis was not
+#' run". A pressed run keeps the whole message.
+#' @param text A message, or several joined; NULL is returned as it is.
+#' @noRd
+omicsDaDesignValuesPageText <- function(text) {
+    if (is.null(text)) return(NULL)
+    gsub("The differential analysis was not run: the design has ", "The design has ", text, fixed = TRUE)
+}
+
 #' The columns a model takes as labels (VAL-1259: numbered replicates and donors are labels): the label columns, the
 #' replicate number (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design) and a column named
 #' for a person, an animal, a pairing, a batch or a replicate, in any capitals, in the plural, and with or without an
@@ -980,6 +1002,14 @@ omicsDesignBatchMissingRuns <- function(designMatrix, removedSamples = character
     as.character(designMatrix$Run[kept][missing])
 }
 
+#' `omicsDesignBatchMissingRuns()` of a design whose sample and group columns have other names.
+#' @noRd
+omicsBatchGapSamples <- function(design, sample_column = "Run", group_column = "group") {
+    if (!is.data.frame(design) || !all(c(sample_column, group_column, "batch") %in% names(design))) return(character(0))
+    omicsDesignBatchMissingRuns(data.frame(Run = as.character(design[[sample_column]]),
+        group = as.character(design[[group_column]]), batch = as.character(design$batch)))
+}
+
 #' KIT-314. DRAFT wording for the owner (VAL-560 F): the save refusal for a partly entered batch.
 #' @noRd
 omicsDesignBatchMissingText <- function(runs) {
@@ -1596,11 +1626,9 @@ validateLipidDaAnalysisPreflight <- function(
         formulaString = formulaString,
         allowEmpty = FALSE
     )
-    values <- tryCatch({
-        assertOmicsDaDesignValues(currentS4@design_matrix, formulaString,
-            unlist(lapply(currentS4@lipid_data, names), use.names = FALSE), currentS4@sample_id)
-        NULL
-    }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
+    # pooled and QC samples are left out of the run (`omicsModelObject()`), so they need no value
+    values <- omicsDaDesignValuesRefusal(omicsOrdinaryRows(currentS4@design_matrix), formulaString, currentS4@lipid_data,
+        currentS4@sample_id)
     errors <- c(alignment$errors, contrastValidation$errors, values)
     warnings <- c(alignment$warnings, contrastValidation$warnings)
 

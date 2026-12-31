@@ -520,7 +520,7 @@ test_that("(fourth audit P1) pooled samples in a set with an ordinary value do n
     expect_identical(seen, character(0))
 })
 
-test_that("(fourth audit P1) an RNA group with one ordinary and one pooled sample has too few samples", {
+test_that("(fourth audit P1) an RNA group with one ordinary and one pooled sample counts as one sample", {
     runs <- paste0("S", 1:5)
     assays <- list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
         as.data.frame(matrix(1:10, nrow = 2L, dimnames = list(NULL, runs)))))
@@ -539,8 +539,8 @@ test_that("(fourth audit P1) an RNA group with one ordinary and one pooled sampl
         session$setInputs(sample_role_runs = "S5", sample_role_type = "pooled", set_sample_role = 1L)
         session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
         checked <- trxDesignCheck(result_rv(), mapping)
-        expect_false(checked$valid)
-        expect_match(checked$errors, "fewer than two samples: Trt", fixed = TRUE)
+        expect_true(checked$valid)
+        expect_identical(daOneSampleGroups(result_rv()$design_matrix), "Trt")
     }))
 })
 

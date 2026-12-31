@@ -459,6 +459,8 @@ test_that("with the gate on each omic's tab shows every design with its figure a
             sort(c("ruv_design", "ruv_k_rule", "ruv_k_rule_note", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_default_note", "ruv_design_summary",
                 # (G4-13) the selected approach in the closed section's line, and the button that applies the choice
                 "ruv_design_now", "ruv_apply_hint",
+                # why the option is off when a batch is entered for some samples only
+                "ruv_batch_gap",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
                 # (KIT-316) the RUV diagnostics, one static slot per assay row
                 slots, sub("ruv_k_estimate", "ruv_diag", slots),

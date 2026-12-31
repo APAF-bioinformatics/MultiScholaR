@@ -751,7 +751,10 @@ omicNormForgetLostResult <- function(manager, normData) {
     if (!inherits(manager, "DIAStateAdapter") || !isSavedWorkflowReference(final)) return(invisible(FALSE))
     held <- any(vapply(as.character(unlist(manager$getHistory())), function(state)
         identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
-    if (!held) normData$normalization_complete <- normData$ruv_complete <- FALSE
+    if (!held) {
+        if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
+        normData$normalization_complete <- normData$ruv_complete <- FALSE
+    }
     invisible(!held)
 }
 
@@ -1238,6 +1241,8 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
         export <- config$norm$export
         collect <- function(workflowData, normData, input) {
             session_data <- export$collect(binding, workflowData, normData, input, experimentLabel, export, exportTimestamp = Sys.time())
+            # added only then: the project's files did not hold this design when it was exported
+            if (omicsDesignFilesAreBehind(workflowData$state_manager)) session_data$design_files_behind <- TRUE
             logger::log_info("*** EXPORT: Gathered session data successfully ***")
             logger::log_info(sprintf("*** EXPORT: Assays: %s ***", paste(normData$assay_names, collapse = ", ")))
             logger::log_info(sprintf("*** EXPORT: Contrasts available: %d ***",

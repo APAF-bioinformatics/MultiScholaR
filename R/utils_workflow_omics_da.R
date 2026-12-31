@@ -479,6 +479,8 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         # G1-35 (8): the step bar and the notice, as after an archive load. A `.rds` holds the last table only: the design
         # and the tab's values are its own, and nothing of the analysis before stays.
         if (!owned) workflow_data$design_matrix <- session_data$design_matrix %||% workflow_data$design_matrix
+        # the owner's own export keeps what its window knows; another file's load wrote the design files from the file
+        if (!owned) sayOmicsSessionDesignBehind(workflow_data, session_data, source_dir)
         workflow_data$session_norm_tab <- if (!owned) omicsRdsNormTab(session_data,
             if (isS4(object)) object@args else session_data$state_metadata$args)
         tickOmicsSessionSteps(workflow_data)
