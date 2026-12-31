@@ -142,7 +142,8 @@ test_that("a proteomics session does not take R files from the results folders",
   for (path in paths) dir.create(path)
   writeLines("x", file.path(paths$da_output_dir, "mine.R"))
   writeLines("x", file.path(paths$da_output_dir, "table.tsv"))
-  manager <- list(workflow_type = "DIA", .context = list(experiment_paths = paths, snapshot = list(da_results = "run")))
+  manager <- list(workflow_type = "DIA", .context = list(experiment_paths = paths, snapshot = list(da_results = "run")),
+    getHistory = function() list())
   destinations <- vapply(collectDIANativeGuiFiles(manager, list()), function(spec) spec$destination, "")
   expect_true("da/table.tsv" %in% destinations)
   expect_false("da/mine.R" %in% destinations)
