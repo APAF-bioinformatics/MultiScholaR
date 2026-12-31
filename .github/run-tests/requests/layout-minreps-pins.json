@@ -1,0 +1,30 @@
+{
+ "requested_by": "layout: the two files that pin the replicate filter sentence, synthetic data",
+ "label": "layout-minreps-pins",
+ "package_commit": "1dd68ea8f910fe29945575f368d88ce6b3a361e1",
+ "base_commit": "d581a96077f9acc5c7eab11ab50d466987a9a0d3",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-qc-text-1222.R",
+  "test-ux-g129-replicate-filter-groups.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-ux-qc-text-1222.R": 60,
+  "test-ux-g129-replicate-filter-groups.R": 60
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
