@@ -287,6 +287,20 @@ compat_as_before <- function(x) {
   }
   cat("EXPECTED 'Min Groups Required' is 2 at the Protein Replicate Filter (S-1)\n")
 }
+# Importing into a project that holds results asks "Replace the results already in this project?"; the import does not
+# start until that is answered. The answer is given where the helper waits for the import to be complete, and a window
+# that cannot be answered leaves the wait to fail.
+compat_answer_replace <- function(x) {
+  wait <- h$e2e_wait_for_step_status
+  h$e2e_wait_for_step_status <- function(driver, omic_name, step_name, ...) {
+    if (identical(step_name, "setup_import")) for (i in 1:60) {
+      pressed <- js(x, "(function(){var b=Array.from(document.querySelectorAll('.modal button')).filter(function(e){return e.checkVisibility() && /^Import anyway$/.test(e.innerText.trim());})[0]; if(!b) return null; var t=b.closest('.modal').innerText; b.click(); return t;})()")
+      if (is.character(pressed) && !startsWith(pressed, "JS failed")) { cat("WINDOW answered with 'Import anyway':", gsub("[\r\n]+", " ", pressed), "\n"); h$e2e_wait_for_step_status <- wait; break }
+      Sys.sleep(1)
+    }
+    wait(driver, omic_name, step_name, ...)
+  }
+}
 compat_make <- function() {
   x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   step("prepare", prepare(x))
@@ -365,7 +379,7 @@ run_case <- function() {
         saved <- file.path(tempdir(), "saved-design"); dir.create(saved)
         made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE)
         file.copy(list.files(dirname(made[!grepl("backup|publication|summary", made)][[1L]]), full.names = TRUE), saved, recursive = TRUE)
-        step(L("import data"), stages$import(x))
+        step(L("import data"), { compat_answer_replace(x); stages$import(x) })
         step(L("import"), foreign_import(x, saved, L("own"))); compat_answer(x, L("import")); compat_notice(x, "import"); compat_snap(x, L("imported"))
         if (omic == "proteomics") compat_as_before(x)
         step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again")))
