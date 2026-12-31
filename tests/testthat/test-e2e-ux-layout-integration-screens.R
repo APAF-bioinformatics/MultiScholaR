@@ -162,6 +162,10 @@ test_that("Integration pages: each state", {
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
             if (size[[1L]] >= 1024L) tables_whole(name, size[[1L]])
             picture(paste0(name, "-", size[[1L]], ".png"), "viewport")
+            driver$run_js("document.body.classList.add('dark-mode')")
+            Sys.sleep(1)
+            picture(paste0(name, "-", size[[1L]], "-dark.png"), "viewport")
+            driver$run_js("document.body.classList.remove('dark-mode')")
         }
         resize(1366L, 768L)
         Sys.sleep(2)

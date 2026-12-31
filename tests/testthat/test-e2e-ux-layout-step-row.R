@@ -64,20 +64,20 @@ stepRowPage <- function(...) {
 test_that("six and seven steps stand in one row at 1024 wide and in even rows when narrower, words whole", {
     skip_if_no_e2e_browser()
     skip_if_not_installed("shinytest2")
-    pages <- lapply(c("proteomics", "lipidomics", "integration"), function(omic) {
+    pages <- lapply(c("proteomics", "lipidomics", "integration", "metabolomics", "transcriptomics"), function(omic) {
         tabs <- omicPageTabs(omic)
         value <- vapply(tabs, `[[`, "", "value")
         states <- data.frame(value = paste0(omic, "-", value), name = value, state = "wait",
             word = unname(omicStepWords()[["wait"]]))
         titles <- lapply(tabs, \(tab) shiny::tagList(if (!is.null(tab$icon)) shiny::icon(tab$icon), trimws(tab$title)))
-        shiny::tagList(omicPageFrameUi(shiny::NS(omic), list(omic = omic), NULL, states),
+        shiny::div(id = paste0("box-", omic), omicPageFrameUi(shiny::NS(omic), list(omic = omic), NULL, states),
             do.call(shiny::tabsetPanel, c(list(id = omic), Map(\(title, v) shiny::tabPanel(title, value = v, "page"),
                 titles, states$value))))
     })
     driver <- shinytest2::AppDriver$new(shiny::shinyApp(stepRowPage(pages), function(input, output, session) NULL),
         name = "layout-step-rows", load_timeout = 120000L, width = 1366L, height = 800L)
     withr::defer(driver$stop())
-    driver$wait_for_js("document.querySelectorAll('ul.omic-steps .omic-step-word').length >= 19", timeout = 60000L)
+    driver$wait_for_js("document.querySelectorAll('ul.omic-steps .omic-step-word').length >= 31", timeout = 60000L)
     for (width in c(1366L, 1024L, 960L, 800L, 640L)) {
         driver$set_window_size(width = width, height = 800L)
         Sys.sleep(1)
@@ -85,10 +85,18 @@ test_that("six and seven steps stand in one row at 1024 wide and in even rows wh
             "(function() { var rows = {}; document.querySelectorAll('ul.omic-steps')[", i - 1L, "]",
             ".querySelectorAll(':scope > li').forEach(function(li) { rows[li.offsetTop] = (rows[li.offsetTop] || 0) + 1; });",
             " return Object.keys(rows).sort(function(a, b) { return a - b; }).map(function(k) { return rows[k]; }); })()")))))
-        if (width >= 1024L) expect_identical(lengths(rows), c(1L, 1L, 1L), info = as.character(width))
+        if (width >= 1024L) expect_identical(lengths(rows), rep(1L, length(pages)), info = as.character(width))
         expect_gte(min(unlist(rows)), 3L)
         expect_true(driver$get_js(paste0("Array.from(document.querySelectorAll('ul.omic-steps > li > a'))",
             ".every(function(a) { return a.scrollWidth <= a.clientWidth + 1; })")), info = as.character(width))
+        # MULTISCHOLAR_STEPROW_DIR: a picture of each omic's row, for a person to look at
+        out <- Sys.getenv("MULTISCHOLAR_STEPROW_DIR")
+        if (nzchar(out) && width %in% c(1024L, 640L)) {
+            for (omic in c("proteomics", "lipidomics", "integration", "metabolomics", "transcriptomics")) {
+                driver$get_screenshot(file.path(out, sprintf("steps-%s-%d.png", omic, width)),
+                    selector = paste0("#box-", omic))
+            }
+        }
     }
 })
 
