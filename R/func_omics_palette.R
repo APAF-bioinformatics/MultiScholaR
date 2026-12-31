@@ -119,13 +119,146 @@ omicsAnalysisArgs <- function(args) {
     args
 }
 
+#' The narrowest heat map box, in pixels, of a window 1024 pixels wide or wider with the sidebar open: proteomics (the
+#' other omics have 519).
+#' @noRd
+OMICS_HEATMAP_BOX_PIXELS <- 478
+
 #' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
 #' one column, so their titles cannot run into each other, with room at the right edge: the app's device draws text a
-#' little wider than it measures it, which cut the last letter off long names. Anything else is returned as it is.
+#' little wider than it measures it, which cut the last letter off long names. The title is drawn over the whole width
+#' of the picture and wrapped (see below), so that long comparison names are readable. `plot` itself is not changed. Anything
+#' else is returned as it is.
+#' @param args Further arguments of `ComplexHeatmap::draw()`: the app's legends and padding, or none for a saved file.
+#' @param keep_if_fits For a saved file: draw the title as ComplexHeatmap does where it is not cut off there.
 #' @noRd
-omicsDrawHeatmap <- function(plot) {
-    if (methods::is(plot, "Heatmap")) ComplexHeatmap::draw(plot, merge_legend = TRUE,
-        padding = grid::unit(c(2, 2, 2, 8), "mm")) else plot
+omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = grid::unit(c(2, 2, 2, 8), "mm")),
+        keep_if_fits = FALSE) {
+    if (!methods::is(plot, "Heatmap")) return(plot)
+    title <- as.character(plot@column_title)
+    if (!length(title) || !nzchar(title[[1L]]) || (keep_if_fits && omicsHeatmapTitleFits(plot, args))) {
+        return(invisible(do.call(ComplexHeatmap::draw, c(list(plot), args))))
+    }
+    gp <- plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
+    grid::grid.newpage()
+    # A file is wrapped for its own width. The screen picture is wrapped for the narrowest box of a window 1024 pixels
+    # wide or wider, or for its own width where that is narrower (a zoomed browser), so that a change of size only shows
+    # the recorded picture again and never draws a large map anew; a box made narrower afterwards may cut the title.
+    inches <- grDevices::dev.size("in")[[1L]]
+    if (!keep_if_fits) inches <- min(inches, OMICS_HEATMAP_BOX_PIXELS / 72)
+    # 0.92: the same margin for the app's device drawing text wider than it measures it
+    lines <- omicsWrapText(title[[1L]], 0.92 * inches, function(text)
+        grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
+    heading <- grid::textGrob(paste(lines, collapse = "\n"), gp = gp)
+    grid::pushViewport(grid::viewport(layout = grid::grid.layout(2L, 1L, heights = grid::unit.c(
+        grid::grobHeight(heading) + grid::unit(4, "mm"), grid::unit(1, "null")))))
+    on.exit(grid::popViewport(), add = TRUE)
+    grid::pushViewport(grid::viewport(layout.pos.row = 1L))
+    grid::grid.draw(heading)
+    grid::popViewport()
+    grid::pushViewport(grid::viewport(layout.pos.row = 2L))
+    on.exit(grid::popViewport(), add = TRUE, after = FALSE)
+    plot@column_title <- character(0)
+    invisible(do.call(ComplexHeatmap::draw, c(list(plot, newpage = FALSE), args)))
+}
+
+#' The device a png is written with (ggsave and renderPlot take ragg's when it is installed).
+#' @noRd
+omicsTextDevice <- function() {
+    if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
+}
+
+#' Whether the title of a heat map, centred over it, lies within the picture: found on a scratch device of the same
+#' size, so that nothing is drawn on the device of the picture.
+#' @noRd
+omicsHeatmapTitleFits <- function(plot, args) {
+    title <- as.character(plot@column_title)
+    size <- grDevices::dev.size("in")
+    omicsOnScratchDevice(size[[1L]], size[[2L]], {
+        do.call(ComplexHeatmap::draw, c(list(plot), args))
+        # ComplexHeatmap evaluates the code in a frame of its own, so what is read there is kept in an environment
+        found <- new.env(parent = emptyenv())
+        ComplexHeatmap::decorate_column_title(plot@name, {
+            found$at <- grid::convertX(grid::deviceLoc(grid::unit(0.5, "npc"), grid::unit(0.5, "npc"))$x, "in",
+                valueOnly = TRUE)
+            found$width <- grid::convertWidth(grid::grobWidth(grid::textGrob(title[[1L]],
+                gp = plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2))), "in", valueOnly = TRUE)
+        })
+        # 1.02: a device may draw text a little wider than it measures it
+        isTRUE(1.02 * found$width / 2 <= min(found$at, size[[1L]] - found$at))
+    })
+}
+
+#' A ggplot figure whose title or subtitle would be cut off in a file of this size gets it on further lines, at its own
+#' alignment; a figure whose titles fit, and anything that is not a ggplot, is returned as it is.
+#' @param width,height The file, in inches.
+#' @param dpi The file's own: ggplot2 keeps what it measured, so a measurement at another dpi moves labels in the file.
+#' @noRd
+omicsFitFigureTitle <- function(figure, width, height, dpi = 300) {
+    if (!inherits(figure, "ggplot")) return(figure)
+    elements <- c(title = "plot.title", subtitle = "plot.subtitle")
+    texts <- Filter(function(text) is.character(text) && length(text) == 1L && nzchar(text),
+        stats::setNames(lapply(names(elements), function(name) figure$labels[[name]]), names(elements)))
+    if (!length(texts)) return(figure)
+    # measured on the device ggsave writes a png with, as the text will be drawn
+    wrapped <- omicsOnScratchDevice(width, height, device = omicsTextDevice(), res = dpi, code = {
+        table <- ggplot2::ggplotGrob(figure)
+        inches <- function(at) if (length(at)) sum(grid::convertWidth(table$widths[at], "in", valueOnly = TRUE)) else 0
+        theme <- ggplot2::theme_get() + figure$theme
+        lapply(stats::setNames(nm = names(texts)), function(name) {
+            cell <- table$layout[table$layout$name == name, ]
+            left <- inches(seq_len(cell$l - 1L))
+            right <- inches(seq_along(table$widths)[-seq_len(cell$r)])
+            style <- ggplot2::calc_element(elements[[name]], theme)
+            hjust <- style$hjust %||% 0
+            # the room a line has about the point it is aligned on
+            at <- left + hjust * (width - left - right)
+            room <- min(if (hjust > 0) at / hjust else Inf, if (hjust < 1) (width - at) / (1 - hjust) else Inf)
+            gp <- grid::gpar(fontsize = style$size, fontfamily = style$family, fontface = style$face)
+            paste(omicsWrapText(texts[[name]], room, function(text)
+                grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE)),
+                collapse = "\n")
+        })
+    })
+    changed <- wrapped[!vapply(names(wrapped), function(name) identical(wrapped[[name]], texts[[name]]), logical(1))]
+    if (!length(changed)) return(figure)
+    figure + do.call(ggplot2::labs, changed)
+}
+
+#' `code` run on a bitmap device of this size that is thrown away, the current device kept.
+#' @noRd
+omicsOnScratchDevice <- function(width, height, code, device = grDevices::png, res = 300) {
+    current <- grDevices::dev.cur()
+    file <- tempfile(fileext = ".png")
+    device(file, width = width, height = height, units = "in", res = res)
+    on.exit({
+        grDevices::dev.off()
+        if (current > 1L) grDevices::dev.set(current)
+        unlink(file)
+    })
+    code
+}
+
+#' Text broken into lines no wider than `room`: at spaces and after underscores, inside a part only when the part alone
+#' is too wide. No character but a space at a break is left out; the text's own line breaks stay.
+#' @param width A function giving the width of a text in the unit of `room`.
+#' @noRd
+omicsWrapText <- function(text, room, width) {
+    wrap <- function(line) {
+        parts <- regmatches(line, gregexpr("[^ _]*[ _]|[^ _]+", line))[[1L]]
+        parts <- unlist(lapply(parts, function(part) if (width(trimws(part)) <= room) part else
+            strsplit(part, "")[[1L]]))
+        lines <- character()
+        current <- ""
+        for (part in parts) {
+            if (nzchar(current) && width(trimws(paste0(current, part), "right")) > room) {
+                lines <- c(lines, current)
+                current <- part
+            } else current <- paste0(current, part)
+        }
+        trimws(c(lines, current), "right")
+    }
+    unlist(lapply(strsplit(text, "\n", fixed = TRUE)[[1L]], wrap))
 }
 
 #' Each sample's colour by its group, in the samples' order, or NULL without groups.

@@ -98,7 +98,7 @@ validateProtDaFilteredSession <- function(session_data, source_dir = NULL, manag
   if (!is.data.frame(session_data$design_matrix) || nrow(session_data$design_matrix) == 0L) {
     stop("Filtered session data does not contain a valid design matrix.", call. = FALSE)
   }
-  # A design without comparisons saves none (NULL or no rows): every pair is compared. A table that is there is checked.
+  # A design without comparisons saves none (NULL or no rows): a run refuses then. A table that is there is checked.
   if (!is.null(session_data$contrasts_tbl) && !is.data.frame(session_data$contrasts_tbl)) {
     stop("Filtered session data does not contain a valid contrasts table.", call. = FALSE)
   }

@@ -49,6 +49,8 @@ test_that("E2E DIA: an exported session chosen in the browser loads into a new p
       if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
       Sys.sleep(0.5)
     }
+    # every notice from before the press: one stays a few seconds only
+    e2e_note_notices(second)
     e2e_click_da_load_session(second, "proteomics")
     until <- Sys.time() + 240
     loaded <- FALSE
@@ -57,8 +59,8 @@ test_that("E2E DIA: an exported session chosen in the browser loads into a new p
       for (button in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       said <- as.character(second$get_js(
-        "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' // ')"))
-      loaded <- any(grepl("Next: press 'Run DA Analysis'.", said, fixed = TRUE))
+        "(window.__noted || []).join(' // ')"))
+      loaded <- any(grepl("Next: press 'Run differential abundance'.", said, fixed = TRUE))
       if (any(grepl("Load error|not a saved MultiScholaR session", said))) break
     }
     expect_true(loaded, info = paste(said, collapse = " // "))

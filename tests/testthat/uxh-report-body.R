@@ -34,13 +34,42 @@ plr_journey <- function(lane_id) {
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     driver
   }
+  # Printed as the window goes, so that a failure names its step and what the page held then.
+  step <- function(driver, what) cat("\nSTEP |", format(Sys.time(), "%H:%M:%S"), "|", what, "|", as.character(tryCatch(
+    driver$get_js(paste0("document.documentElement.className + ' | recalculating: ' + Array.from(document.querySelectorAll(",
+      "'.recalculating')).map(function(e){return e.id;}).join(' ') + ' | progress: ' + Array.from(document.querySelectorAll(",
+      "'.shiny-progress-notification')).map(function(e){return e.textContent.trim();}).join(' / ')")),
+    error = function(e) conditionMessage(e))), "\n")
+  # The one place that says what a Copy should tell, per project. The project the session was made in ("a") holds every
+  # file. A session loaded into an empty project ("b") lacks the note of which table the filter figure belongs to, so that
+  # one figure is left out and named. (With limpa the sentence speaks of "an earlier version", which is not so here.)
+  # When the session carries the note, "b" gets the sentence of "a": change the next line only.
+  complete_copy <- "a"
+  copy_notice_is_expected <- function(notices, key) {
+    notices <- trimws(as.character(notices))
+    said <- paste(notices, collapse = " | ")
+    if (key %in% complete_copy) return(expect_true("Publication files copied" %in% notices, info = said))
+    start <- sprintf("The copy is incomplete. 1 file could not be copied: Correlation Filtered Plots (%s in %s). ",
+      if (limpa) "12_samplecorr_filtered_combined_plots.png" else "12_correlation_filtered_combined_plots.png",
+      file.path(paths[[key]]$results_summary_dir, "QC_figures"))
+    found <- if (limpa) {
+      startsWith(notices, paste0(start, "This project was made with an earlier version, which did not record which ",
+        "table the figure belongs to. The figure is in ")) &
+        endsWith(notices, "Check that it belongs to this analysis before using it.")
+    } else notices == paste0(start, "To include it, apply or skip the correlation filter again on the Normalisation ",
+      "tab, then run the differential analysis again.")
+    expect_true(any(found), info = said)
+  }
   finish <- function(driver, key) {
     label <- labels[[key]]
+    step(driver, "differential analysis")
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
     e2e_click_da_run(driver, "proteomics")
     e2e_click_optional_input_id(driver, da("acknowledge_qvalue_warning"), timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    step(driver, "analysis done; waiting for the page to be idle")
     e2e_wait_for_idle(driver, timeout = 600000L)
+    step(driver, "report")
     report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label), experiment_label = label,
       case_id = paste0(label, "-report"), description = "load journey", timeout = 600000L)
     # Every report the app wrote (the main report and the supplementary record), each named once.
@@ -68,14 +97,43 @@ plr_journey <- function(lane_id) {
     lines <- gsub("/[^ ]*/", "<dir>/", lines)
     out <- paths[[key]]$da_output_dir
     files <- list.files(out, pattern = "[.](tsv|csv)$", recursive = TRUE)
+    # The report's steps end with the session export; Copy is off while that runs, and a click on a button that is off
+    # is lost.
+    e2e_wait_for_js(driver, paste0("(function(){var b=document.querySelector('[data-testid=\"prot-summary-copy-publication\"]');",
+      " return !!b && !b.disabled && !b.classList.contains('disabled');})()"), timeout = 240000L)
+    # What the page holds at the press, printed: the button, its reason, any open window, and the files already copied.
+    look <- function(when) {
+      cat("\n---- at", when, "----\n", as.character(driver$get_js(paste0("(function(){",
+        "var b=document.querySelector('[data-testid=\"prot-summary-copy-publication\"]');",
+        "var w=b && document.querySelector('[data-omic-why=\"'+b.id+'\"]');",
+        "var t=function(s){return Array.from(document.querySelectorAll(s)).map(function(e){return e.textContent.trim();}).join(' / ');};",
+        "return JSON.stringify({disabled: b && (b.disabled || b.classList.contains('disabled')), shown: b && b.offsetParent!==null,",
+        " why: w && w.textContent, bar: t('[id$=\"summary-bar_status\"]'), part: t('[id$=\"summary-part_copy\"]'),",
+        " modal: t('.modal-body'), progress: t('.shiny-progress-notification'), busy: document.documentElement.className});})()"))), "\n")
+      tar <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary"), "[.]msdia[.]tar$|^design_matrix",
+        recursive = TRUE, full.names = TRUE)
+      cat(sprintf("%s  %s", format(file.mtime(tar), "%H:%M:%OS3"), basename(tar)), sep = "\n")
+    }
+    look("the press")
+    # no earlier notice stands, and every notice from before the press is kept: one stays a few seconds only
+    driver$run_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();});")
+    e2e_note_notices(driver)
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     said <- ""
     until <- Sys.time() + 180
     while (!grepl("Copy error|copied", said, ignore.case = TRUE) && Sys.time() < until) {
       Sys.sleep(2)
-      said <- .plr_text(driver, ".shiny-notification")
+      said <- paste(c(unlist(driver$get_js("window.__noted || []")), .plr_text(driver, ".shiny-notification")),
+        collapse = " | ")
     }
     cat("\n---- copy, ", label, " ----\n", said, "\n")
+    look("after the press")
+    status <- as.character(driver$get_js(sprintf("(document.getElementById('%s')||{}).textContent",
+      e2e_input_id("proteomics", "summary", "copy_status"))))
+    cat("\n---- copy status on the page ----\n", status, "\n")
+    # The report's steps made a first copy, so this one says it is a second.
+    expect_match(status, "Copied again: [0-9]+ files")
+    copy_notice_is_expected(c(unlist(driver$get_js("window.__noted || []")), .plr_text(driver, ".shiny-notification")), key)
     if (grepl("Copy error", said, fixed = TRUE) || !grepl("copied", said, ignore.case = TRUE)) {
       stop("copy did not succeed: ", substr(said, 1L, 500L))
     }
@@ -155,6 +213,8 @@ plr_journey <- function(lane_id) {
     on.exit(e2e_stop_driver(driver), add = TRUE)
     tryCatch(e2e_with_failure_artifacts(driver, paste0(label, suffix), code(driver)), error = function(e) {
       cat("\nWINDOW FAILED |", label, suffix, "|", conditionMessage(e), "\n")
+      step(driver, "at the failure")
+      cat("call:", paste(deparse(conditionCall(e)), collapse = " "), "\n")
       log <- as.character(unlist(driver$get_logs()$message))
       cat("---- app log ----", substr(utils::tail(grep("Design matrix file|[Ee]rror|conflict", log, value = TRUE), 40), 1L,
         400L), sep = "\n")
@@ -175,6 +235,7 @@ plr_journey <- function(lane_id) {
     if (limpa) {
       e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L)
       e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      step(driver, "normalisation and export")
       e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
     } else {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
@@ -185,6 +246,7 @@ plr_journey <- function(lane_id) {
       e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = "groups_all_features", ruv_k = 1)
     }
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
+    step(driver, "normalisation done")
     without <<- finish(driver, "a")
   })
   expect_false(is.null(without))

@@ -137,7 +137,7 @@ test_that("a group left with one sample or none is named", {
     design <- data.frame(Run = paste0("s", 1:6), group = rep(c("a", "b"), each = 3L))
     expect_null(protQcSmallGroupText(design, design$Run))
     text <- protQcSmallGroupText(design, c("s1", "s2", "s3", "s4"))
-    expect_match(text, "Group b has 1 sample left.", fixed = TRUE)
+    expect_match(text, "Group b has 1 sample left. Comparisons that use it will not be tested.", fixed = TRUE)
     expect_match(protQcSmallGroupText(design, "s1"), "Group b has no sample left.", fixed = TRUE)
 })
 
@@ -594,4 +594,29 @@ test_that("Duplicate Removal's card names the method its step recorded, also whe
         fixed = TRUE)
     # none recorded: none named
     expect_false(grepl("Settings:", head_of(list()), fixed = TRUE))
+})
+
+test_that("Duplicate Removal's card names the method without reading the saved tables", {
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(), "dedup-card", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$setWorkflowType("DIA")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    manager$saveState("protein_intensity_filtered", object, list(), "before")
+    data <- shiny::reactiveValues(state_manager = manager, state_update_trigger = 0L,
+        tab_status = list(design_matrix = "complete", quality_control = "pending"), filtering_progress = NULL)
+    out <- NULL
+    reads <- NULL
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
+        session$flushReact()
+        manager$saveState("duplicates_removed", object, list(aggregation_method = "mean"), "after")
+        convertDIANativeLegacyCheckpoints(manager)
+        before <- diaStateOwnership(manager)$full_reads
+        data$state_update_trigger <- 1L
+        session$flushReact()
+        out <<- qcprotText(output[["protein_qc-duplicate_removal-card_head"]])
+        reads <<- diaStateOwnership(manager)$full_reads - before
+    })
+    expect_match(out, "Settings: Aggregation Method mean.", fixed = TRUE)
+    expect_identical(reads, 0L)
 })

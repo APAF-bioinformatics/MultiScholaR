@@ -4224,94 +4224,6 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
         operations = NULL,
         errors = character(0)))
 
-omicDaW1Frozen[["prot_no_contrasts"]] <- list(
-    open = list(
-        outputs = c(
-            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
-            "volcano_glimma", "volcano_plot_static"),
-        values = c(
-            cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[READY] 1 comparison will be tested.\nPress 'Run differential abundance' to start.",
-            da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
-        calls = character(0),
-        notes = "[warning 5 -] No user-specified contrasts found. Auto-generating all possible contrasts.",
-        updates = c(
-            "differential_expression-formula_string: <same> -> ~ 0 + group",
-            "differential_expression-volcano_contrast: groupA-groupB -> <none>",
-            "differential_expression-heatmap_contrast: groupA-groupB -> <none>",
-            "differential_expression-table_contrast: groupA-groupB -> <none>"),
-        tab_status = c(
-            normalization = "complete", differential_expression = "pending", enrichment_analysis = "disabled"),
-        history = c("initial", "correlation_filtered"),
-        states = "3a69181ec204208698f47019efc2cf574bfec461bf61ff3effd0820746d01416",
-        tab = c(
-            analysis_complete = "FALSE", contrasts_available = "<array>", current_col_clusters = "<NULL>",
-            current_row_clusters = "<NULL>",
-            current_s4_object = "<list: schema,owner,kind,identity,payload,metadata,parent_id,revision,entity_id>",
-            da_results_list = "<NULL>", formula_from_s4 = "~ 0 + group", volcano_plot_identity = "<NULL>"),
-        rows = "<NULL>",
-        files = c(
-            `<store entries>..workflow-entities/entities/dia-state-<ID>` = "4",
-            `<store entries>..workflow-entities/entities/dia-table-<ID>` = "3"),
-        operations = NULL,
-        errors = character(0)),
-    run_no_contrasts = list(
-        outputs = c(
-            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
-            "volcano_glimma", "volcano_plot_static"),
-        values = c(
-            cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[OK] Analysis Complete\n Contrasts analysed: 1\n Results available in all tabs",
-            da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
-        calls = character(0),
-        notes = c(
-            "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
-            "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
-        updates = c(
-            "differential_expression-volcano_contrast: A_vs_B -> <none>",
-            "differential_expression-heatmap_contrast: A_vs_B -> <none>",
-            "differential_expression-table_contrast: A_vs_B -> <none>"),
-        tab_status = c(
-            normalization = "complete", differential_expression = "complete", enrichment_analysis = "pending",
-            differential_abundance = "complete"),
-        history = "<unchanged>",
-        states = "96ea5f3f44745bbabaffc3efe2043f8042a9ee8b075e2b48f3d74c35e656a7d8",
-        tab = c(
-            analysis_complete = "TRUE", contrasts_available = "<array>", current_col_clusters = "<NULL>",
-            current_row_clusters = "<NULL>",
-            current_s4_object = "<list: schema,owner,kind,identity,payload,metadata,parent_id,revision,entity_id>",
-            da_results_list = "<list: schema,source,protein_id_column,sample_id,contrasts,results,parameters,model>",
-            formula_from_s4 = "~ 0 + group", volcano_plot_identity = "<NULL>"),
-        rows = "<manifest> schema,protein_id_column,sample_id,contrasts,parameters,model 30c3bb52ef90322e",
-        files = c(
-            `<store entries>..workflow-entities/entities/DA-contrast-output-<ID>` = "1",
-            `<store entries>..workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>` = "1",
-            `<store entries>..workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>` = "1",
-            `<store entries>..workflow-entities/entities/dia-base-fit-<ID>` = "1",
-            `<store entries>..workflow-entities/entities/dia-contrasted-fit-<ID>` = "1",
-            `<store entries>..workflow-entities/entities/dia-state-<ID>` = "15",
-            `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
-            `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupA-groupB_long_annot.tsv` = "55dd3735057513cd7caeb5f3644f87b5899d04fac1bb1d2b8bc15a2e1e26dca1",
-            `da_output/da_proteins_groupA-groupB_long_annot.xlsx` = "<present>",
-            `publication_graphs/Interactive_Volcano_Plots/A_vs_B.html` = "<present>",
-            `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
-            `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png` = "<present>",
-            `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab` = "b2b7e05735711ddf6960cf0f9128da58de884bca12a0ab8e9ff216212de4474d",
-            `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx` = "<present>",
-            `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
-            `publication_graphs/Volcano_Plots/groupA-groupB.pdf` = "<present>",
-            `publication_graphs/Volcano_Plots/groupA-groupB.png` = "<present>"),
-        operations = NULL,
-        errors = character(0)))
-
 omicDaW1Frozen[["lipid_managed"]] <- list(
     run = list(
         outputs = c(
@@ -4884,18 +4796,6 @@ omicDaW1Frozen$trx_refusals$run_invalid$values[["da_status"]] <- sub("Not ready:
 omicDaW1Frozen$trx_refusals$norm$values[["da_status"]] <- paste0(omicDaW1Frozen$trx_refusals$norm$values[["da_status"]],
     "\n\nThe last run was refused: ", omicDaRefusedLines$trx_refusals$run_no_data, ".")
 
-# A proteomics design saved without comparisons: the page says that every pair of groups is compared.
-for (step in names(omicDaW1Frozen$prot_no_contrasts)) {
-    omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]] <- sub("^groupA-groupB$", paste0(
-        "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB"),
-        omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]])
-}
-# Its results record that the run generated the pairs.
-for (step in names(omicDaW1Frozen$prot_no_contrasts)) if (length(omicDaW1Frozen$prot_no_contrasts[[step]]$tab)) {
-    omicDaW1Frozen$prot_no_contrasts[[step]]$tab[["da_results_list"]] <- sub(",parameters,model>", ",parameters,comparisons_generated,model>",
-        omicDaW1Frozen$prot_no_contrasts[[step]]$tab[["da_results_list"]], fixed = TRUE)
-}
-
 expectOmicDaW1Case <- function(case) {
     seen <- omicDaW1Case(case)$captures
     frozen <- omicDaW1Frozen[[case]]
@@ -4920,7 +4820,7 @@ expectOmicDaW1Case <- function(case) {
 for (case in c("lipid_refusals", "lipid_mismatch", "lipid_reordered", "lipid_no_contrasts", "lipid_invalid_preflight",
     "lipid_main", "lipid_no_friendly", "metab_refusals", "metab_mismatch", "metab_reordered", "metab_no_contrasts",
     "metab_invalid_preflight", "metab_main", "metab_no_friendly", "trx_refusals", "trx_main", "prot_refusals",
-    "prot_load", "prot_main", "prot_invalid_preflight", "prot_no_contrasts")) {
+    "prot_load", "prot_main", "prot_invalid_preflight")) {
     local({
         name <- case
         test_that(sprintf("(b) in process: %s", name), expectOmicDaW1Case(name))
@@ -4962,12 +4862,20 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
     no_contrasts <- "[error 5 -] No contrasts defined. Please define contrasts in the design tab."
     for (case in c("lipid_no_contrasts", "metab_no_contrasts")) expect_identical(omicDaW1Notes(case, "run_no_contrasts"), no_contrasts)
     expect_identical(omicDaW1Notes("trx_refusals", "run_no_contrasts"), no_contrasts)
-    # Proteomics' run plugin: its own notice id and texts; an empty contrast table is auto-generated on the tab's opening.
+    # Proteomics' run plugin: its own notice id and texts.
     expect_identical(omicDaW1Notes("prot_refusals", "run_no_data"), "[error 10 -] Error in differential abundance analysis: no filtered protein data is loaded.")
     expect_identical(omicDaW1Notes("prot_invalid_preflight", "run_invalid")[[1L]],
         "[default NULL da_working] Running differential abundance analysis...")
-    expect_identical(omicDaW1Notes("prot_no_contrasts", "open"),
-        "[warning 5 -] No user-specified contrasts found. Auto-generating all possible contrasts.")
+})
+
+test_that("(b) in process: prot_no_contrasts: nothing is generated on opening, and the run is refused", {
+    seen <- omicDaW1Case("prot_no_contrasts")$captures
+    expect_identical(seen$open$notes, character(0))
+    expect_match(paste(seen$run_no_contrasts$notes, collapse = " "), protDaNoComparisonText(), fixed = TRUE)
+    # no result and no new state
+    expect_identical(seen$open$tab[["da_results_list"]], "<NULL>")
+    expect_identical(seen$run_no_contrasts$tab, "<unchanged>")
+    expect_identical(seen$run_no_contrasts$states, "<unchanged>")
 })
 
 test_that("(c) the assay check: lipid compares the session's assay names as a set, metab in order; each with its own text", {
@@ -6001,7 +5909,7 @@ for (case in c("lipid_main", "metab_main", "trx_main")) {
     })
 }
 
-for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
+for (case in c("prot_main", "prot_load")) {
     local({
         name <- case
         test_that(sprintf("the finished card's counts are the full result table's: %s", name), {
@@ -6017,14 +5925,8 @@ for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
             expect_match(run$card, paste0(contrast, ": Total proteins: ", nrow(table), "; "), fixed = TRUE)
             expect_match(run$card, sprintf(": %d; Up-regulated: %d; Down-regulated: %d", up + down, up, down), fixed = TRUE)
             # the numbers as they are shown today: a change of any of them is a change of results
-            if (name %in% c("prot_main", "prot_load")) {
-                expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
-                expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
-            }
-            if (identical(name, "prot_no_contrasts")) {
-                expect_match(run$card, "A_vs_B: Total proteins: 6; ", fixed = TRUE)
-                expect_match(run$card, ": 4; Up-regulated: 1; Down-regulated: 3", fixed = TRUE)
-            }
+            expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
+            expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
         })
     })
 }

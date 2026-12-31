@@ -1515,7 +1515,8 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
         if (n > 1L) shiny::tagList(shiny::hr(), ...) else shiny::tagList(...)
     rows <- lapply(assays, function(n) row_of(n,
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
-        shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
+        # `omic-stage-row` (app_ui): three across where each has 250 px, else onto further rows
+        shiny::fluidRow(class = "omic-stage-row", lapply(seq_along(stages), function(i) shiny::column(4,
             # T-4: the third caption follows the run (`omicNormRuvStageHeading`), so it cannot name a correction that did not run
             shiny::tags$small(if (i == 3L) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)), inline = TRUE) else
                 labels[[i]], style = "display: block; text-align: center; white-space: pre-line;"),
@@ -1682,15 +1683,20 @@ omicNormCorrelationThresholdDefault <- function() 0.5
 #' f8d4c5fc). The threshold is in the settings column (`omicNormFilterSettings`), Apply and Skip in the action bar.
 #' @noRd
 omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
+    # Proteomics (the omic with its own panel here): side by side only from 1200 px, so that below it the figure has
+    # the whole width and none of its labels is cut.
+    side <- function(width, ...) {
+        if (is.null(slot)) shiny::column(width, ...) else shiny::div(class = paste0("col-xs-12 col-lg-", width), ...)
+    }
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
-        shiny::column(4, shiny::wellPanel(
+        side(4, shiny::wellPanel(
             shiny::h5("Filter Results"),
             # M18: long lines wrap instead of being cut off at the right.
             shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
                 style = "white-space: pre-wrap; overflow-wrap: anywhere;"),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
             if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
-        shiny::column(8,
+        side(8,
             shiny::h5(shiny::textOutput(ns("final_qc_heading"), inline = TRUE), style = "text-align: center;"),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("final_qc_plot"), height = "500px")))))
 }

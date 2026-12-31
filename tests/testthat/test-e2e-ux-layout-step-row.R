@@ -35,7 +35,7 @@ test_that("each step carries its word at 1366 and 1024 wide, and an amber box's 
         seen <- unlist(driver$get_js(paste0("Array.from(document.querySelectorAll('ul.omic-steps > li > a')).map(",
             "function(a) { var w = a.querySelector('.omic-step-word'); return [w.textContent,",
             " w.offsetParent !== null && a.scrollWidth <= a.clientWidth + 1].join('|'); })")))
-        expect_identical(seen, paste0(states$word, "|true"), info = width)
+        expect_identical(seen, paste0(states$word, "|true"), info = as.character(width))
         expect_lte(driver$get_js("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0)
     }
     # the WCAG ratio of the link's ink to the first painted ground behind it
@@ -52,4 +52,98 @@ test_that("each step carries its word at 1366 and 1024 wide, and an amber box's 
         Sys.sleep(1)
         expect_gte(driver$get_js(ratio), 4.5)
     }
+})
+
+# The app's sidebar takes 230 px from a window of 768 px or wider.
+stepRowPage <- function(...) {
+    shiny::fluidPage(appAccessibilityHead(),
+        shiny::tags$head(shiny::tags$style("@media (min-width: 768px) { .beside { margin-left: 230px; } }")),
+        shiny::div(class = "beside", ...))
+}
+
+test_that("six and seven steps stand in one row at 1024 wide and in even rows when narrower, words whole", {
+    skip_if_no_e2e_browser()
+    skip_if_not_installed("shinytest2")
+    pages <- lapply(c("proteomics", "lipidomics", "integration", "metabolomics", "transcriptomics"), function(omic) {
+        tabs <- omicPageTabs(omic)
+        value <- vapply(tabs, `[[`, "", "value")
+        states <- data.frame(value = paste0(omic, "-", value), name = value, state = "wait",
+            word = unname(omicStepWords()[["wait"]]))
+        titles <- lapply(tabs, \(tab) shiny::tagList(if (!is.null(tab$icon)) shiny::icon(tab$icon), trimws(tab$title)))
+        shiny::div(id = paste0("box-", omic), omicPageFrameUi(shiny::NS(omic), list(omic = omic), NULL, states),
+            do.call(shiny::tabsetPanel, c(list(id = omic), Map(\(title, v) shiny::tabPanel(title, value = v, "page"),
+                titles, states$value))))
+    })
+    driver <- shinytest2::AppDriver$new(shiny::shinyApp(stepRowPage(pages), function(input, output, session) NULL),
+        name = "layout-step-rows", load_timeout = 120000L, width = 1366L, height = 800L)
+    withr::defer(driver$stop())
+    driver$wait_for_js("document.querySelectorAll('ul.omic-steps .omic-step-word').length >= 31", timeout = 60000L)
+    for (width in c(1366L, 1024L, 1002L, 960L, 800L, 640L)) {
+        driver$set_window_size(width = width, height = 800L)
+        Sys.sleep(1)
+        rows <- lapply(seq_along(pages), function(i) as.integer(unlist(driver$get_js(paste0(
+            "(function() { var rows = {}; document.querySelectorAll('ul.omic-steps')[", i - 1L, "]",
+            ".querySelectorAll(':scope > li').forEach(function(li) { rows[li.offsetTop] = (rows[li.offsetTop] || 0) + 1; });",
+            " return Object.keys(rows).sort(function(a, b) { return a - b; }).map(function(k) { return rows[k]; }); })()")))))
+        if (width >= 1024L) expect_identical(lengths(rows), rep(1L, length(pages)), info = as.character(width))
+        expect_gte(min(unlist(rows)), 3L)
+        # up to 1010 wide seven steps are already four and three (in the app six and one stood at 1001 to 1004)
+        if (width == 1002L) for (row in Filter(\(row) sum(row) == 7L, rows)) expect_identical(row, c(4L, 3L))
+        expect_true(driver$get_js(paste0("Array.from(document.querySelectorAll('ul.omic-steps > li > a'))",
+            ".every(function(a) { return a.scrollWidth <= a.clientWidth + 1; })")), info = as.character(width))
+        # MULTISCHOLAR_STEPROW_DIR: a picture of each omic's row, for a person to look at
+        out <- Sys.getenv("MULTISCHOLAR_STEPROW_DIR")
+        if (nzchar(out) && width %in% c(1024L, 640L)) {
+            for (omic in c("proteomics", "lipidomics", "integration", "metabolomics", "transcriptomics")) {
+                driver$get_screenshot(file.path(out, sprintf("steps-%s-%d.png", omic, width)),
+                    selector = paste0("#box-", omic))
+            }
+        }
+    }
+})
+
+test_that("the factor summary keeps its last column on the page, numbers on one line and, to six data sets, words whole", {
+    skip_if_no_e2e_browser()
+    skip_if_not_installed("shinytest2")
+    views <- c("lipidomics_LCMS_Pos", "lipidomics_LCMS_Neg", "metabolomics_LCMS_Pos", "metabolomics_GCMS",
+        "proteomics", "transcriptomics", "lipidomics_GCMS", "metabolomics_LCMS_Neg")
+    counts <- c(2L, 6L, 8L)
+    one <- function(n) {
+        heads <- c("Factor", "Variation between groups (%)", "Adjusted p-value",
+            sprintf("Explained in %s (%%)", views[seq_len(n)]))
+        shiny::div(class = "omic-card", shiny::div(id = paste0("region-", n), style = "overflow-x: auto;",
+            shiny::div(`data-testid` = "integration-results-summary-table",
+                shiny::tags$table(class = "table shiny-table spacing-s", style = "width: auto;",
+                    shiny::tags$thead(shiny::tags$tr(lapply(heads, shiny::tags$th))),
+                    shiny::tags$tbody(shiny::tags$tr(lapply(c("Factor1", "99.2", "3.45e-05", rep("14.27", n)),
+                        shiny::tags$td)))))))
+    }
+    ui <- stepRowPage(integrationLayoutHead(), shiny::div(class = "integration-page", lapply(counts, one)))
+    driver <- shinytest2::AppDriver$new(shiny::shinyApp(ui, function(input, output, session) NULL),
+        name = "layout-factor-summary", load_timeout = 120000L, width = 1366L, height = 800L)
+    withr::defer(driver$stop())
+    # the number of lines each text takes: one client rect per line
+    lines <- "function lines(node, from, to) { var r = document.createRange(); r.setStart(node, from); r.setEnd(node, to); return new Set(Array.from(r.getClientRects()).map(function(b) { return Math.round(b.top); })).size; }"
+    for (width in c(1366L, 1280L, 1024L)) {
+        driver$set_window_size(width = width, height = 800L)
+        Sys.sleep(1)
+        for (n in counts) {
+            info <- paste(width, n, "data sets")
+            expect_lte(driver$get_js(sprintf(
+                "(function() { var r = document.getElementById('region-%d'); return r.scrollWidth - r.clientWidth; })()", n)),
+                0, label = info)
+            expect_identical(driver$get_js(sprintf(paste0("(function() { %s return Array.from(document.querySelectorAll(",
+                "'#region-%d td')).filter(function(c) { return lines(c.firstChild, 0, c.firstChild.length) > 1; }).length; })()"),
+                lines, n)), 0L, info = info)
+            if (n <= 6L) {
+                expect_identical(as.character(driver$get_js(sprintf(paste0("(function() { %s var cut = [];",
+                    " document.querySelectorAll('#region-%d th').forEach(function(c) { var t = c.firstChild, m,",
+                    " w = /\\b(Factor|Variation|between|groups|Adjusted|Explained)\\b/g; while ((m = w.exec(t.data)))",
+                    " if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); }); return cut.join(); })()"),
+                    lines, n))), "", info = info)
+            }
+        }
+    }
+    out <- Sys.getenv("MULTISCHOLAR_STEPROW_DIR")
+    if (nzchar(out)) driver$get_screenshot(file.path(out, "factor-summary-1024.png"))
 })

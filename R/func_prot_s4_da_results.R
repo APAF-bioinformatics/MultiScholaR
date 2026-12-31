@@ -159,6 +159,7 @@
         volcano_plot <- plotProtVolcanoAtPValue(volcano_data, daComparisonTitle(contrast_name,
           daComparisonExpression(contrast_result$da_proteins_long, contrast_name)), log_fc_column = log2fc_column,
           fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
+        volcano_plot <- omicsFitFigureTitle(volcano_plot, 7, 7)
 
         # Create Volcano_Plots directory if it doesn't exist
         volcano_dir <- file.path(publication_graphs_dir, "Volcano_Plots")
@@ -245,6 +246,7 @@
             volcano_plot <- plotProtVolcanoAtPValue(volcano_data, daComparisonTitle(contrast_name,
           daComparisonExpression(contrast_result$da_proteins_long, contrast_name)), log_fc_column = log2fc_column,
           fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
+            volcano_plot <- omicsFitFigureTitle(volcano_plot, 7, 7)
 
             all_volcano_plots[[contrast_name]] <- volcano_plot
           }

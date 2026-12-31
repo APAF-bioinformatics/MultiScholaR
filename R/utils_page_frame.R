@@ -81,10 +81,9 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
 #' `omicStepStates()` from the same facts as the next line, so that both name the same step.
 #' @noRd
 omicFactStates <- function(omic, facts, tabs = omicPageTabs(omic)) {
-    wide <- omic %in% c("lipidomics", "metabolomics", "transcriptomics")
     owes <- isTRUE(facts$ruv_open) || isTRUE(facts$filter_open) || isTRUE(facts$no_samples)
     omicStepStates(tabs, facts$tab_status, omicPageOptional(omic), ruv_open = owes,
-        no_comparisons = wide && isTRUE(facts$comparisons == 0), outdated = facts$outdated,
+        no_comparisons = isTRUE(facts$comparisons == 0), outdated = facts$outdated,
         normalised = facts$normalised %||% NA)
 }
 
@@ -260,8 +259,6 @@ omicNextStepTexts <- function() {
         design_matrix.incomplete = say("Next: give {samples} a group."),
         design_matrix.ready = say("Next: check the groups, add at least one comparison, then press {button}."),
         design_matrix.ready.compared = say("Next: check the groups and comparisons, then press {button}."),
-        design_matrix.ready.proteomics = say(paste("Next: check the groups and comparisons, then press {button}. Without",
-            "comparisons, every pair of groups is compared.")),
         design_matrix.done = say("Next: open Quality control and work from left to right.", "quality_control"),
         design_matrix.refused = say("Next: close {file}, then press {button} again."),
 
@@ -512,7 +509,6 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "normalization.refused" && identical(variant, "empty") && !isTRUE(!is.na(facts$threshold))) {
         variant <- "empty_none"
     }
-    if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && identical(variant, "outdated") && isFALSE(facts$normalised)) variant <- "run"
@@ -543,7 +539,9 @@ omicOwedKey <- function(omic, route, page, facts) {
     }
     if (page == "differential" && filter) return("differential.not_ready")
     if (after && ruv) return(paste0(page, ".not_ready.ruv"))
-    if (page == "differential" && omic != "proteomics" && isTRUE(facts$comparisons == 0)) {
+    # A proteomics analysis made before 29 Dec 2026 without saved comparisons stays done: its results are not called wrong.
+    if (page == "differential" && !(omic == "proteomics" && identical(facts$state, "done")) &&
+            isTRUE(facts$comparisons == 0)) {
         return("differential.not_ready.contrasts")
     }
     NULL
@@ -1184,8 +1182,13 @@ pageFrameCss <- function() {
     border-color: #767e88; font-weight: 400; }
   /* The step list: one numbered row, each step with its word. */
   .nav.omic-steps { display: flex; flex-wrap: wrap; gap: 4px; }
-  .nav.omic-steps > li { float: none; flex: 1 1 130px; margin: 0; }
+  .nav.omic-steps > li { float: none; flex: 1 1 100px; margin: 0; }
   .nav.omic-steps > li > a { height: 100%; border: 1px solid #767e88; }
+  /* One row where the words fit (six or seven steps at 1024 wide); in a narrower window even rows, never one step
+     alone: six as three and three, seven as four and three. */
+  @media (max-width: 1200px) { .nav.omic-steps > li > a { padding-left: 8px; padding-right: 8px; } }
+  @media (max-width: 900px) { .nav.omic-steps > li { flex-basis: calc(33.3% - 4px); } }
+  @media (max-width: 1010px) { .nav.omic-steps:has(> li:nth-child(7)) > li { flex-basis: calc(25% - 4px); } }
   .omic-step-n { display: inline-block; min-width: 1.6em; font-weight: 700; }
   .omic-step-word { display: block; font-size: 12px; margin-top: 2px; }
   .omic-substeps .nav > li > a { height: 100%; border: 1px solid #767e88; }
