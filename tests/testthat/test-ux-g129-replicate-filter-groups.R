@@ -135,7 +135,7 @@ test_that("a record made before this version replays with 2 groups; a new one wi
 test_that("both tabs say that the number is shared", {
     replicate <- paste(as.character(mod_prot_qc_protein_replicate_ui("r")), collapse = " ")
     intensity <- paste(as.character(mod_prot_qc_protein_intensity_ui("q")), collapse = " ")
-    expect_match(replicate, "'Min Groups Required' on the Protein Intensity Filter tab", fixed = TRUE)
+    expect_match(replicate, "'Min Groups Required' when the Protein Intensity Filter was applied", fixed = TRUE)
     expect_match(intensity, "The last QC step, Protein Replicate Filter, uses this number too", fixed = TRUE)
     expect_false("replicate_filter" %in% vapply(getProtQcProteinModuleSpecs("DIA_LIMPA"), \(spec) spec$id, ""))
 })
