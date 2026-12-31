@@ -1,0 +1,36 @@
+{
+ "requested_by": "ux fix2 later-sessions: does the old-project run really run 6fec0c6c, synthetic data",
+ "label": "sweep-oldproj-proof",
+ "package_commit": "2ac06f741b917c74d432f1f492989d4c124d3d1c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-compat",
+    "prot_lfq",
+    "session-panel"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/lfq"
+   },
+   "out": "ux-out/lfq",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+   "timeout_minutes": 270
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
