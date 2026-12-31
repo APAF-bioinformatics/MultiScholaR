@@ -1,0 +1,40 @@
+{
+ "requested_by": "ux fix2 later-sessions: final-oldproj-lipid-21e3123d-07df03, synthetic data",
+ "label": "final-oldproj-lipid-21e3123d-07df03",
+ "package_commit": "07df03d47a134bea201f81c638568bf617b48a1d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "UXVE_NEW": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-compat",
+    "lipid_canonical",
+    "session-panel-wide-dups"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/lipid",
+    "UXVE_NEW": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae"
+   },
+   "out": "ux-out/lipid",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+   "timeout_minutes": 270
+  }
+ ]
+}
