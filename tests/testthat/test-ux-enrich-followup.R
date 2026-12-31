@@ -106,34 +106,54 @@ test_that("a session archive with one of its declared files left out is refused"
     expect_length(list.files(empty$protein_qc_dir), 0L)
 })
 
-# Load a session file into an empty project and give back the window's bus.
-uxeLoaded <- function(archive, paths, envir = parent.frame()) {
-    session <- new.env(parent = emptyenv())
-    session$userData <- new.env(parent = emptyenv())
-    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
-    workflow <- new.env(parent = emptyenv())
-    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
-    imported <- protNormCoreQuiet(openDIANativeSession(archive, paths$source_dir))
-    protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, paths$source_dir, paths))
-    withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = envir)
-    workflow
+# A new window on an empty project: the session file is chosen and loaded by the Differential analysis page's own Load,
+# and the Normalisation tab takes up its state as that tab does; `after` then runs in that window.
+uxeWindow <- function(archive, paths, after = function(workflow, norm) NULL, envir = parent.frame()) {
+    workflow <- shiny::reactiveValues(state_manager = WorkflowState$new(audit_enabled = FALSE))
+    da_data <- shiny::reactiveValues()
+    norm <- shiny::reactiveValues()
+    asked <- 0L
+    testthat::local_mocked_bindings(showModal = function(...) asked <<- asked + 1L, removeModal = function(...) NULL,
+        withProgress = function(message = NULL, value = NULL, expr, ...) force(expr), incProgress = function(...) NULL,
+        updateTextAreaInput = function(...) NULL, removeNotification = function(...) NULL, .package = "shiny")
+    seen <- new.env(parent = emptyenv())
+    protNormCoreQuiet(utils::capture.output(shiny::testServer(function(input, output, session) {
+        da_server_load_session_handler(input, output, session, da_data, workflow, paths)
+        shiny::observeEvent(workflow$native_session_restored, restoreProtNormTabState(session, workflow, norm),
+            ignoreInit = TRUE)
+    }, {
+        session$setInputs(session_archive_standard = data.frame(name = basename(archive), datapath = archive))
+        session$setInputs(load_filtered_session = 1)
+        if (asked > 0L) session$setInputs(confirm_load_session = 1)
+        session$flushReact()
+        shiny::isolate({
+            seen$design <- workflow$design_matrix
+            seen$contrasts <- workflow$contrasts_tbl
+            after(workflow, norm)
+        })
+    })))
+    manager <- shiny::isolate(workflow$state_manager)
+    withr::defer(if (inherits(manager, "DIAStateAdapter")) closeDIAStateAdapter(manager), envir = envir)
+    seen
 }
 
 test_that("the covariates step's four files survive a second round: load, save, load", {
     uxfShiny()
+    withr::local_options(multischolar.test_mode = TRUE)
     fixture <- uxeSaved()
     drawn <- unname(tools::md5sum(file.path(fixture$paths$protein_qc_dir, uxcNames)))
     second <- uxcEmptyPaths(fixture$paths)
-    workflow <- uxeLoaded(uxpHeld(fixture), second)
-    # what the Differential analysis page's load puts on the window's bus beside the adopted owner
-    for (field in c("design_matrix", "contrasts_tbl", "config_list")) workflow[[field]] <- fixture$workflow[[field]]
-    # saved again as the Export button saves it, in the loaded window
-    held <- list.files(second$source_dir, pattern = "[.]msdia[.]tar$")
-    uxaExport(list(manager = workflow$state_manager, workflow = workflow, paths = second), fixture$norm)
+    held <- character()
+    first <- uxeWindow(uxpHeld(fixture), second, after = function(workflow, norm) {
+        held <<- list.files(second$source_dir, pattern = "[.]msdia[.]tar$")
+        protNormExportSessionForCopy(uxfSettings, workflow, norm, second)
+    })
+    expect_true(is.data.frame(first$design) && nrow(first$design) > 0L)
     archive <- setdiff(list.files(second$source_dir, pattern = "[.]msdia[.]tar$"), held)
     expect_length(archive, 1L)
     third <- uxcEmptyPaths(fixture$paths)
-    loaded <- uxpOpen(third, file.path(second$source_dir, archive))
-    expect_identical(loaded$status, "loaded", info = loaded$message)
+    again <- uxeWindow(file.path(second$source_dir, archive), third)
+    expect_identical(as.data.frame(again$design), as.data.frame(first$design))
+    expect_identical(as.data.frame(again$contrasts), as.data.frame(first$contrasts))
     expect_identical(unname(tools::md5sum(file.path(third$protein_qc_dir, uxcNames))), drawn)
 })
