@@ -52,3 +52,24 @@ test_that("the method is read from the step that wrote the table, with or withou
     expect_identical(omicNormRecordedMethod(later, "proteomics"), "quantile")
     expect_null(omicNormRecordedMethod(manager("ruv_corrected", list()), "proteomics"))
 })
+
+test_that("an unknown share of negative controls is left out, not printed as NA", {
+    for (share in list(NULL, NA_real_, 10)) {
+        texts <- list()
+        normData <- list2env(list(best_k = 2L, control_genes_index = c(TRUE, FALSE, TRUE),
+            ruv_optimization_result = list(best_percentage = share, replicate_structure = "group")))
+        suppressMessages(finishProtNormRuvCovariates("accepted", "covariates", list2env(list()), NULL, normData,
+            renderTextFn = function(text) texts$summary <<- text, showNotificationFn = function(...) NULL,
+            messageFn = function(...) NULL))
+        filtering <- protNormRuvFilteringText(10L, 8L, "cyclicloess", "x", 2L, share)
+        expect_no_match(paste(texts$summary, filtering), "NA%|: NA")
+        expect_length(filtering, 1L)
+        if (isTRUE(share == 10)) {
+            expect_match(texts$summary, "negative controls 10% (2 proteins);", fixed = TRUE)
+            expect_match(filtering, "* Negative control %: 10.0", fixed = TRUE)
+        } else {
+            expect_match(texts$summary, "negative controls: 2 proteins;", fixed = TRUE)
+            expect_no_match(filtering, "Negative control", fixed = TRUE)
+        }
+    }
+})

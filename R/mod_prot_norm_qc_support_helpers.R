@@ -259,10 +259,12 @@ recordProtNormQcPlotPath <- function(qcPlotPaths, stage, plotType, path) {
 #' @return One string.
 #' @noRd
 protNormRuvFilteringText <- function(before, after, method, mode, k, percentage) {
+  # no share of negative controls is recorded for supplied or all-protein controls: its line is left out
+  share <- if (length(percentage) == 1L && !is.na(percentage)) sprintf("\n* Negative control %%: %.1f", as.numeric(percentage)) else ""
   sprintf(paste0("Filtering Summary through Normalisation & RUV:\n\n* Proteins before RUV: %d\n* Proteins after RUV: %d\n",
     "* Proteins removed in this step: %d\n\nRUV Parameters:\n* Normalisation method: %s\n* RUV mode: %s\n",
-    "* RUV k value: %d\n* Negative control %%: %.1f"), as.integer(before), as.integer(after), as.integer(before - after),
-    method, mode, as.integer(k), as.numeric(percentage))
+    "* RUV k value: %d%s"), as.integer(before), as.integer(after), as.integer(before - after),
+    method, mode, as.integer(k), share)
 }
 
 #' G3-18: the same text where the step removes nothing (no RUV, or DIA with limpa).

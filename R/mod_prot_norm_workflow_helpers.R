@@ -440,7 +440,11 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
     percentageAsNegCtrl = normData$ruv_optimization_result$best_percentage, modeLabel = mode,
     workflowData = workflowData, messageFn = messageFn)
   result <- normData$ruv_optimization_result
-  controls <- paste0("negative controls ", result$best_percentage, "% (", sum(normData$control_genes_index, na.rm = TRUE), " proteins); replicate structure ", result$replicate_structure)
+  share <- result$best_percentage
+  number <- sum(normData$control_genes_index, na.rm = TRUE)
+  # supplied or all-protein controls have no share (DRAFT wording, VAL-41)
+  controls <- paste0("negative controls", if (length(share) == 1L && !is.na(share)) sprintf(" %s%% (%d proteins)", share, number) else
+    sprintf(": %d proteins", number), "; replicate structure ", result$replicate_structure)
   text <- if (identical(mode, "correction")) paste0("RUV-III correction applied to the quantified matrix: k = ", normData$best_k, "; ", controls,
     ". The corrected matrix and the DPC EList carry Y - W alpha; the DPC standard errors are kept as quantified; no W terms enter the DA model.\n",
     "State saved as: 'ruv_corrected'") else paste0("RUV-III covariates appended to the design: k = ", normData$best_k, " (W", if (normData$best_k > 1) paste0("1..W", normData$best_k) else "1",
