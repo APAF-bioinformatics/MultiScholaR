@@ -335,6 +335,7 @@ omicNextStepTexts <- function() {
             "{button} again.")),
 
         enrichment_analysis.not_ready = say("Next: go to Differential abundance and run it.", "differential"),
+        enrichment_analysis.not_ready.run = say("Next: go to Normalisation and run it.", "normalization"),
         enrichment_analysis.not_ready.filter = say("Next: go to Normalisation and apply or skip the correlation filter.",
             "normalization"),
         enrichment_analysis.not_ready.filter_ruv = say(paste("Next: go to Normalisation, apply or skip the correlation",
@@ -550,7 +551,8 @@ omicOwedKey <- function(omic, route, page, facts) {
         return(paste0("enrichment_analysis.not_ready.", if (limpa_ruv) "filter_ruv" else "filter"))
     }
     if (page == "differential" && filter) return("differential.not_ready")
-    if (after && ruv) return(paste0(page, ".not_ready.ruv"))
+    # Only DIA with limpa has a Compute button; elsewhere a stopped run is run again.
+    if (after && ruv) return(paste0(page, ".not_ready.", if (identical(route, "DIA_LIMPA")) "ruv" else "run"))
     # A proteomics analysis made before 29 Dec 2026 without saved comparisons stays done: its results are not called wrong.
     if (page == "differential" && !(omic == "proteomics" && identical(facts$state, "done")) &&
             isTRUE(facts$comparisons == 0)) {

@@ -824,6 +824,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$ruv_corrected_obj <- NULL
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
+        normData$ruv_design_result <- normData$ruv_record_result <- NULL
         normData$itsd_outcome <- NULL
         refreshOmicNormRuvDiagnostics(workflowData, normData, config)
         if (already) {
@@ -902,6 +903,7 @@ resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
     at_press <- normRunStartState(workflowData)
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
+    normData$ruv_design_result <- normData$ruv_record_result <- NULL
     refreshOmicNormRuvDiagnostics(workflowData, normData, config)
     settleNormResetSteps(workflowData, at_press)
 }
@@ -1698,6 +1700,7 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)
     normData$itsd_outcome <- NULL # the "Last run: N internal standards" line (lane qcnorm)
+    normData$ruv_design_result <- normData$ruv_record_result <- NULL
     if (length(shiny::isolate(normData$session_saved))) normData$session_saved <- NULL
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(normData)
