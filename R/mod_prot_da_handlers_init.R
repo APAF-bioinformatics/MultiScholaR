@@ -53,15 +53,6 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       da_data$contrasts_available <- NULL
                     }
 
-                    # Only auto-generate contrasts if user-specified ones weren't found or were empty
-                    if (is.null(da_data$contrasts_available) || length(da_data$contrasts_available) == 0) {
-                      shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
-
-                      if (!is.null(current_s4$design_matrix)) {
-                        da_data$contrasts_available <- diaAllComparisons(current_s4$design_matrix)
-                      }
-                    }
-
                     showProtDaFormula(input, session, da_data, workflow_data, current_s4$args)
 
                     # CRITICAL FIX: Validate and fix contrast format to match design matrix columns
@@ -173,19 +164,6 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                 da_data$contrasts_available <- NULL
               }
 
-              # Only auto-generate contrasts if user-specified ones weren't found or were empty
-              if (is.null(da_data$contrasts_available) || length(da_data$contrasts_available) == 0) {
-                shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
-
-                if (!is.null(current_s4$design_matrix)) {
-                  groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
-                  if (length(groups) >= 2) {
-                    group_prefixed <- paste0("group", groups)
-                    basic_contrasts <- combn(group_prefixed, 2, function(x) paste0(x[1], "-", x[2]), simplify = TRUE)
-                    da_data$contrasts_available <- basic_contrasts
-                  }
-                }
-              }
             }
           }
         }

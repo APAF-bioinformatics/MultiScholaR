@@ -9,10 +9,30 @@
 #' @param names The names the comparisons are shown under, or NULL.
 #' @return `list(contrasts, not_estimable)`: the comparisons kept, and one `list(contrast, comparison, reason)` for each
 #'   other. Nothing is judged where the matrix has full column rank or the comparisons cannot be read (the fit says why).
+#'   A comparison that uses a group of one biological sample is not tested either (owner decision of 29 Dec 2026).
+#' @param one_sample FALSE judges only what the model can estimate (the warning a script's run gives).
 #' @noRd
-daSplitEstimableContrasts <- function(x, contrasts, design, formula, names = NULL) {
+daSplitEstimableContrasts <- function(x, contrasts, design, formula, names = NULL, one_sample = TRUE) {
     all_kept <- list(contrasts = contrasts, not_estimable = list())
     if (!is.matrix(x) || !length(x)) return(all_kept)
+    if (one_sample) {
+        reasons <- daOneSampleReasons(x, contrasts, design)
+        single <- which(!is.na(reasons))
+        if (length(single)) {
+            shown <- names %||% daShownComparisonNames(contrasts)
+            if (identical(getOption("MultiScholaR.one_sample_group_rule"), "tested")) {
+                sayWorkflowReplayOnce(cli::format_inline(paste("The differential analysis was replayed with the rule it",
+                    "was recorded under: the comparison{?s} {.val {shown[single]}} {?was/were} tested although one of",
+                    "{?its/their} groups has one sample. A new run refuses {?it/them}.")))
+            } else {
+                split <- if (length(single) < length(contrasts)) daSplitEstimableContrasts(x, contrasts[-single], design,
+                    formula, shown[-single], one_sample = FALSE) else list(contrasts = contrasts[0L], not_estimable = list())
+                split$not_estimable <- c(lapply(single, function(i) list(contrast = contrasts[[i]], comparison = shown[[i]],
+                    reason = reasons[[i]])), split$not_estimable)
+                return(split)
+            }
+        }
+    }
     rank <- qr(x)$rank
     if (rank == ncol(x)) return(all_kept)
     weights <- tryCatch(makeOmicsContrasts(contrasts, colnames(x)), error = function(e) NULL)
@@ -20,8 +40,7 @@ daSplitEstimableContrasts <- function(x, contrasts, design, formula, names = NUL
     estimable <- function(matrix, weight) qr(rbind(matrix, weight))$rank == qr(matrix)$rank
     refused <- which(!vapply(seq_along(contrasts), function(i) estimable(x, weights[, i]), logical(1L)))
     if (!length(refused)) return(all_kept)
-    if (is.null(names)) names <- ifelse(grepl("=", contrasts, fixed = TRUE), trimws(sub("=.*$", "", contrasts)),
-        trimws(gsub("\\bgroup", "", contrasts)))
+    if (is.null(names)) names <- daShownComparisonNames(contrasts)
     if (identical(getOption("MultiScholaR.estimability_rule"), "tested")) {
         sayWorkflowReplayOnce(cli::format_inline(paste("The differential analysis was replayed with the rule it was",
             "recorded under: the comparison{?s} {.val {names[refused]}} {?was/were} tested although the model cannot",
@@ -32,6 +51,136 @@ daSplitEstimableContrasts <- function(x, contrasts, design, formula, names = NUL
         list(contrast = contrasts[[i]], comparison = names[[i]],
             reason = daNotEstimableReason(x, weights[, i], design, formula, estimable))
     }))
+}
+
+#' The names comparisons are shown under when none is given.
+#' @noRd
+daShownComparisonNames <- function(contrasts) {
+    ifelse(grepl("=", contrasts, fixed = TRUE), trimws(sub("=.*$", "", contrasts)), trimws(gsub("\\bgroup", "", contrasts)))
+}
+
+#' Biological samples per group: technical replicates of a sample count once; pooled, QC, blank and empty samples do
+#' not count.
+#' @param design The design table (`group`; `tech_rep_group` or `replicates` name the biological sample).
+#' @return Named integers, empty without groups.
+#' @noRd
+daGroupSizes <- function(design) {
+    design <- as.data.frame(design)
+    if (!"group" %in% base::names(design) || !nrow(design)) return(integer())
+    group <- as.character(design$group)
+    unit <- as.character(design[["tech_rep_group"]] %||% design[["replicates"]] %||% seq_along(group))
+    unknown <- is.na(unit) | !nzchar(unit)
+    unit[unknown] <- paste("row", which(unknown))
+    counted <- omicsDesignSampleRoles(design) == "sample" & !is.na(group) & nzchar(group)
+    if (!any(counted)) return(integer())
+    vapply(split(unit[counted], group[counted]), function(u) length(unique(u)), integer(1L))
+}
+
+#' The groups with one biological sample. None where no group has two: a design without any replication is not a
+#' comparison's matter, and keeps what the analysis does for it.
+#' @inheritParams daGroupSizes
+#' @return The group names.
+#' @noRd
+daOneSampleGroups <- function(design) {
+    sizes <- daGroupSizes(design)
+    if (!length(sizes) || all(sizes < 2L)) return(character())
+    base::names(sizes)[sizes == 1L]
+}
+
+#' Why each comparison is not tested for a group of one sample, or NA.
+#' @param x The model matrix, its rows names of rows of `design` where they are. @inheritParams daSplitEstimableContrasts
+#' @noRd
+daOneSampleReasons <- function(x, contrasts, design) {
+    none <- rep(NA_character_, length(contrasts))
+    design <- as.data.frame(design)
+    # the samples that are fitted (an assay may lack some)
+    fitted <- match(rownames(x), rownames(design))
+    if (length(fitted) && !anyNA(fitted)) design <- design[fitted, , drop = FALSE]
+    single <- daOneSampleGroups(design)
+    if (!length(single)) return(none)
+    groups <- unique(as.character(design$group[!is.na(design$group)]))
+    vapply(as.character(contrasts), function(contrast) {
+        expression <- sub("^[^=]*=", "", contrast)
+        # a weight ("/2", "0.5*") is not a group, also where a group is named by the same number
+        expression <- gsub("[*/][[:space:]]*[0-9.]+(?![A-Za-z0-9._])|(?<![A-Za-z0-9._])[0-9.]+[[:space:]]*[*]", " ",
+            expression, perl = TRUE)
+        words <- regmatches(expression, gregexpr("[A-Za-z0-9._]+", expression))[[1L]]
+        used <- intersect(groups, c(words, sub("^group", "", words)))
+        # with an intercept, one group's own coefficient is its difference from the reference group
+        if (length(used) == 1L && "(Intercept)" %in% colnames(x)) {
+            used <- c(used, setdiff(groups, sub("^group", "", colnames(x))))
+        }
+        alone <- intersect(used, single)
+        if (!length(alone)) return(NA_character_)
+        # DRAFT wording for the owner.
+        if (length(alone) == 1L) sprintf("group %s has one biological sample", alone) else
+            sprintf("groups %s have one biological sample each", paste(alone, collapse = " and "))
+    }, "", USE.NAMES = FALSE)
+}
+
+#' Why a comparison that names a group without an ordinary sample is not tested, or NULL. Such a group's samples are
+#' left out of the model, so the model has no column for it.
+#' @param contrast The comparison. @param design The design with every sample. @param group_col Its group column.
+#' @return The reason, or NULL. DRAFT wording.
+#' @noRd
+daExcludedGroupReason <- function(contrast, design, group_col) {
+    design <- as.data.frame(design)
+    if (length(group_col) != 1L || !group_col %in% base::names(design)) return(NULL)
+    excluded <- omicsExcludedGroups(design)
+    if (!length(excluded)) return(NULL)
+    terms <- omicsDesignContrastTerms(omicsDesignContrastExpression(contrast))
+    used <- excluded[paste0(group_col, excluded) %in% terms | excluded %in% terms]
+    if (!length(used)) return(NULL)
+    sprintf("group %s has only pooled, QC, blank or empty samples", paste(used, collapse = " and "))
+}
+
+#' What is said when samples are removed and a group is left with one, also when that leaves every group with one.
+#' @param before,after The design before and after the removal.
+#' @return One or more sentences, or NULL when no group newly has one sample. DRAFT wording.
+#' @noRd
+daOneSampleRemovalNotice <- function(before, after) {
+    had <- daGroupSizes(before)
+    has <- daGroupSizes(after)
+    single <- base::names(has)[has == 1L]
+    single <- single[!is.na(had[single]) & had[single] > 1L]
+    if (!length(single)) return(NULL)
+    if (all(has < 2L)) {
+        return(paste(paste(sprintf("Group %s now has one biological sample.", single), collapse = " "),
+            "No group has two, so no comparison can be tested."))
+    }
+    paste(sprintf("Group %s now has one biological sample: comparisons that use it will not be tested.", single),
+        collapse = " ")
+}
+
+#' Say so when a saved step leaves a group with one biological sample. One place for every step that removes samples: it
+#' is called where a table becomes the current one. A notice never stops the save.
+#' @param context The session owner's context. @param checkpoint The component checkpoint being saved.
+#' @return The sentence, invisibly, or NULL.
+#' @noRd
+sayOneSampleAfterStep <- function(context, checkpoint) {
+    tryCatch({
+        head <- context$snapshot$states[[context$snapshot$current_state %||% ""]]
+        component <- checkpoint$components$design_matrix
+        if (is.null(head) || is.null(component)) return(invisible(NULL))
+        earlier <- resolveDIAStateValue(context, head)$data$components$design_matrix
+        if (is.null(earlier) || identical(earlier, component)) return(invisible(NULL))
+        before <- as.data.frame(materializeDIATable(context, earlier))
+        after <- as.data.frame(materializeDIATable(context, component))
+        column <- intersect(c(checkpoint$slots$sample_id, "Run", base::names(after)[1L]), base::names(after))[1L]
+        # a removal only: other samples, as after a load or a new import, are another design
+        kept <- as.character(after[[column]])
+        if (nrow(after) >= nrow(before) || !all(kept %in% as.character(before[[column]]))) return(invisible(NULL))
+        notice <- daOneSampleRemovalNotice(before, after)
+        if (is.null(notice)) return(invisible(NULL))
+        logger::log_warn(notice)
+        if (!is.null(shiny::getDefaultReactiveDomain())) {
+            shiny::showNotification(notice, type = "warning", duration = NULL)
+        }
+        invisible(notice)
+    }, error = function(error) {
+        logger::log_warn(sprintf("The group sizes after this step could not be checked: %s", conditionMessage(error)))
+        invisible(NULL)
+    })
 }
 
 #' Why one comparison cannot be estimated: the first term of the formula without which it can be.

@@ -449,7 +449,6 @@ omicsDesignProgress <- function(facts) {
 #' @noRd
 omicsDesignStepList <- function(facts, progress) {
     design <- facts$design
-    proteomics <- identical(facts$omic, "proteomics")
     comparisons <- NROW(facts$contrasts)
     counts <- table(factor(design$group[match(progress$runs, design$Run)], levels = progress$groups))
     reps <- sum(!is.na(design$tech_reps[!design$Run %in% facts$removed]))
@@ -465,13 +464,11 @@ omicsDesignStepList <- function(facts, progress) {
                 length(progress$missing), omicsDesignNameList(progress$missing, 10L)), ".",
                 if (length(counts)) paste0(" Groups: ", paste(sprintf("%s (%d)", names(counts), as.integer(counts)),
                     collapse = ", "), "."))),
-        step("Contrasts", "3 Comparisons", if (comparisons) "done" else if (proteomics) "optional" else "wait",
+        step("Contrasts", "3 Comparisons", if (comparisons) "done" else "wait",
             if (comparisons) {
                 paste0(sprintf("Comparisons: %d.", comparisons), if (length(progress$uncompared)) {
                     paste0(" Groups without a comparison: ", omicsDesignNameList(progress$uncompared), ".")
                 })
-            } else if (proteomics) {
-                "Comparisons: 0. Without comparisons, every pair of groups is compared."
             } else paste0("Comparisons: 0. Differential ",
                 if (identical(facts$omic, "transcriptomics")) "expression" else "abundance",
                 " needs at least one comparison.")),

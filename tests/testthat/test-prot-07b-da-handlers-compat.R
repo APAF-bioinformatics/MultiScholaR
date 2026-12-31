@@ -746,7 +746,7 @@ test_that("da_server_run_analysis_handler reports analysis errors without comple
   )
 })
 
-test_that("da_server_init_handlers auto-generates prefixed contrasts from workflow state", {
+test_that("da_server_init_handlers generates no contrasts when the design has none", {
   with_global_contrasts_tbl(NULL, {
     selected_tab <- shiny::reactiveVal(NULL)
     obj <- make_mock_protein_da_object(
@@ -791,7 +791,7 @@ test_that("da_server_init_handlers auto-generates prefixed contrasts from workfl
 
         expect_s4_class(da_data$current_s4_object, "ProteinQuantitativeData")
         expect_equal(da_data$formula_from_s4, "~ 0 + group")
-        expect_equal(as.vector(da_data$contrasts_available), "groupA-groupB")
+        expect_null(da_data$contrasts_available)
       }
     )
   })
@@ -814,7 +814,8 @@ test_that("da_server_init_handlers normalizes user contrasts to group-prefixed f
           current_state = "normalized",
           getState = function(state) obj
         ),
-        state_update_trigger = NULL
+        state_update_trigger = NULL,
+        contrasts_tbl = data.frame(comparison = "A-B", stringsAsFactors = FALSE)
       )
 
       init_test_module <- function(id, workflow_data, selected_tab) {
