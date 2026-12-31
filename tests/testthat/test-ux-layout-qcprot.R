@@ -651,5 +651,19 @@ test_that("Protein Replicate Filter states the number of groups the press will u
             min_reps_per_group = 1, min_groups = 1, proteins_intensity_cutoff_percentile = 1)) -> value
         finishDIAReferenceProteinStep(data, value)
         expect_identical(note(), "This run uses 2: the Protein Intensity Filter was applied in Strict Mode.")
+        # applied in v0.9.2 or earlier with another number than 2: the table's arguments hold no number
+        manager$saveState("protein_intensity_filtered", object, list(strict_mode = FALSE, min_groups = 1), "earlier")
+        convertDIANativeLegacyCheckpoints(manager)
+        earlier <- paste("This run uses 2: the Protein Intensity Filter was applied in an earlier version,",
+            "which did not pass its number on.")
+        box(2)
+        expect_identical(note(), earlier)
+        box(1)
+        expect_identical(note(), paste(earlier,
+            "The box now shows 1; to use it, undo the Protein Intensity Filter and apply it again."))
+        # a normalised table: the press is refused, so no number is stated
+        manager$saveState(DIA_QC_REFUSED_HEADS[[1L]], object, list(), "normalised")
+        convertDIANativeLegacyCheckpoints(manager)
+        expect_identical(note(), "")
     })
 })

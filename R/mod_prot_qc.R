@@ -423,6 +423,8 @@ protQcReplicateGroupsNote <- function(manager, history, box, box_strict) {
     if (strict) ": the Protein Intensity Filter was applied in Strict Mode." else
     if (identical(as.integer(read$filter$min_groups), read$used)) {
       ": the number set when the Protein Intensity Filter was applied."
+    } else if (length(read$filter$min_groups) == 1L) {
+      ": the Protein Intensity Filter was applied in an earlier version, which did not pass its number on."
     } else "."
   other <- !strict && !isTRUE(box_strict) && length(box) == 1L && is.finite(box) && box != read$used
   paste0("This run uses ", read$used, why, if (other) paste0(" The box now shows ", box, "; to use it, ",
@@ -798,6 +800,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       now <- history()
       # once the filter has run, its result says how many groups it required
       if (all_steps[["protein_qc-replicate_filter"]]$state %in% now) return(NULL)
+      # nothing can be applied to a normalised table: the press is refused, so there is no number it would use
+      if (!is.null(normalised())) return(NULL)
       key <- "protein_qc-intensity_filter"
       note <- protQcReplicateGroupsNote(workflow_data$state_manager, now, own(key, "min_groups"),
         own(key, "use_strict_mode"))
