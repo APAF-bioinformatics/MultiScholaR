@@ -1,6 +1,7 @@
 # Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
 # run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
 # tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
+# From raw is only the project each version makes (dump made/*/dump/old): compare those of two makers, table by table.
 compat_versions <- list(old = Sys.getenv("UXVE_OLD", "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"), base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = Sys.getenv("UXVE_NEW", "bf9c53396491b9bc5a1e9c59277118bdb179852d"))
 compat_making <- identical(case, "audit-compat-make")
 # a sub-tab whose name is spelled differently in the version that runs
@@ -399,8 +400,11 @@ run_case <- function() {
         compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_checks(x, "again", since); if (grepl("-mg2", argument)) compat_record_check(x, "again"); compat_snap(x, L("again")); compat_dump(x, L("again"))
         since <- as.numeric(Sys.time()); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_compare(x, "renorm", since); compat_checks(x, "renorm", since); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
-        # the raw files again into the same project, as the notice says, then the saved design. The design folder is put
-        # aside first: the new import writes over the project's own files.
+        # The raw files again into the same project, as the notice says, then the saved design. The design folder is put
+        # aside first: the new import writes over the project's own files. Importing that folder replaces the data just
+        # read with the data table the OLD version saved, so this route is NOT a from-raw comparison: it shows that a
+        # raw import into an old project works and that an old design folder with its data gives the same results.
+        note("DATA SOURCE", "after the design import the data are the old version's saved table, not the raw file")
         saved <- file.path(tempdir(), "saved-design"); dir.create(saved)
         made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE)
         file.copy(list.files(dirname(made[!grepl("backup|publication|summary", made)][[1L]]), full.names = TRUE), saved, recursive = TRUE)
