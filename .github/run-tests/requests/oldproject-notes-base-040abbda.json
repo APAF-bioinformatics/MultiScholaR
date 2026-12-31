@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux oldproject notes: Copy names earlier grids; reopen note after design import; synthetic data",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-summary-core.R",
+  "test-workflow-gui-diagnostic.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [],
+ "label": "oldproject-notes-base-040abbda",
+ "package_commit": "040abbdacb83d69fffd74d666dcb75aa97c88c73"
+}
