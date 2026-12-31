@@ -155,6 +155,18 @@ test_that("the screen title is broken for the narrowest box, at any width of the
     expect_identical(seen[[3L]], seen[[1L]])
 })
 
+# A browser at 150 % zoom on a 1366 laptop has a box of 405 pixels.
+test_that("a box narrower than that of a 1024 window has its title broken for its own width", {
+    testthat::skip_if_not_installed("ComplexHeatmap")
+    heatmap <- ComplexHeatmap::Heatmap(matrix(stats::rnorm(12L), 3L, dimnames = list(c("a", "b", "c"), paste0("s", 1:4))),
+        column_title = paste("Top 50 differentially abundant proteins:", strrep("very_long_group_name_", 6L)))
+    path <- withr::local_tempfile(fileext = ".png")
+    grDevices::png(path, width = 405, height = 600, res = 72)
+    omicsDrawHeatmap(heatmap)
+    grDevices::dev.off()
+    expect_gt(figureFitEdges(path, 60L), 0.9)
+})
+
 # The page's own heat map output in a browser: long titles, and the message in place of a map.
 test_that("on the page a change of size shows the same heat map again, title whole, and keeps the message", {
     testthat::skip_if_not_installed("shinytest2")

@@ -119,8 +119,8 @@ omicsAnalysisArgs <- function(args) {
     args
 }
 
-#' The narrowest heat map box in the app, in pixels: proteomics at a window of 1024 with the sidebar open (the other
-#' omics have 519).
+#' The narrowest heat map box, in pixels, of a window 1024 pixels wide or wider with the sidebar open: proteomics (the
+#' other omics have 519).
 #' @noRd
 OMICS_HEATMAP_BOX_PIXELS <- 478
 
@@ -141,10 +141,11 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     }
     gp <- plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
     grid::grid.newpage()
-    # A file is wrapped for its own width. The screen picture is wrapped for the narrowest width the heat map box has in
-    # the app, so that a change of size only shows the recorded picture again and never draws a large map anew; a box
-    # dragged narrower than that may cut the title.
-    inches <- if (keep_if_fits) grDevices::dev.size("in")[[1L]] else OMICS_HEATMAP_BOX_PIXELS / 72
+    # A file is wrapped for its own width. The screen picture is wrapped for the narrowest box of a window 1024 pixels
+    # wide or wider, or for its own width where that is narrower (a zoomed browser), so that a change of size only shows
+    # the recorded picture again and never draws a large map anew; a box made narrower afterwards may cut the title.
+    inches <- grDevices::dev.size("in")[[1L]]
+    if (!keep_if_fits) inches <- min(inches, OMICS_HEATMAP_BOX_PIXELS / 72)
     # 0.92: the same margin for the app's device drawing text wider than it measures it
     lines <- omicsWrapText(title[[1L]], 0.92 * inches, function(text)
         grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
