@@ -1952,6 +1952,54 @@ protSessionOwnCovariatesFiles <- function(files, listed, manager, saved) {
     own
 }
 
+#' Whether the steps of the table in use include the RUV covariates step: its files then belong to that table. A table
+#' taken back to before the step ("Skip RUV", or the correlation filter applied again) has not.
+#' @noRd
+protSessionRuvStepInTable <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() {
+        any(c("ruv_covariates", "ruv_corrected") %in% diaStateHistory(manager))
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The session's RUV step could not be read:",
+            conditionMessage(error))))
+        FALSE
+    })
+}
+
+#' The RUV covariates step's files that a session holds: those of the table in use, and the search table only where that
+#' run made one (a file of an earlier run that could not be removed is not this run's).
+#' @param metadata The session's metadata.
+#' @return File names in the protein QC folder.
+#' @noRd
+protSessionRuvFilesHeld <- function(manager, metadata) {
+    if (!protSessionRuvStepInTable(manager)) return(character())
+    if (is.data.frame(metadata$ruv_optimization_result$optimization_results)) return(DIA_RUV_COVARIATES_FILES)
+    setdiff(DIA_RUV_COVARIATES_FILES, "ruv_covariates_optimization.tsv")
+}
+
+#' The step's files that are in the project and that the session does not hold. The session records their content, so that
+#' loading it in the same project leaves them where they are and asks nothing about them.
+#' @return MD5 sums named `protein_qc/<file>`, or NULL.
+#' @noRd
+protSessionRuvFilesLeft <- function(manager, metadata) {
+    folder <- manager$.context$experiment_paths$protein_qc_dir
+    if (is.null(folder)) return(NULL)
+    names <- setdiff(DIA_RUV_COVARIATES_FILES, protSessionRuvFilesHeld(manager, metadata))
+    names <- names[file.exists(file.path(folder, names))]
+    if (!length(names)) return(NULL)
+    stats::setNames(as.list(unname(tools::md5sum(file.path(folder, names)))), paste0("protein_qc/", names))
+}
+
+#' A logical per project file: one the session recorded as left in the project, unchanged since.
+#' @param files The project's files, `<area>/<relative path>`, named by the full path.
+#' @param left `protSessionRuvFilesLeft` as the session holds it.
+#' @noRd
+protSessionLeftUnchanged <- function(files, left) {
+    out <- files %in% names(left)
+    out[out] <- unname(tools::md5sum(as.character(names(files)[out]))) == unlist(left[files[out]], use.names = FALSE)
+    out[is.na(out)] <- FALSE
+    out
+}
+
 # The note that ties the correlation filter's figure to its table (`noteProtCorrelationFigure`). A session holds it beside
 # the figure; the Copy takes the figure only where the note matches the table in use.
 DIA_CORRELATION_FIGURE_NOTE <- "protein_qc/.correlation_figure.json"
@@ -1997,7 +2045,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
         paste0(rep(c("pre_norm", "post_norm", "ruv_corrected"), each = 4L), "_",
             rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png",
         # KIT-327: the figure of the RUV factors against the design, when the run wrote one
-        ruvFactorsDesignFileName(), DIA_RUV_COVARIATES_FILES, basename(DIA_CORRELATION_FIGURE_NOTE))
+        ruvFactorsDesignFileName(), protSessionRuvFilesHeld(manager, metadata), basename(DIA_CORRELATION_FIGURE_NOTE))
     for (name in protein_names[file.exists(file.path(roots$protein_qc, protein_names))]) add("protein_qc", name)
     source_files <- c(accession_cleanup_results = "accession_cleanup_results.RDS",
         qc_params = "qc_params.RDS", fasta_metadata = "fasta_metadata.RDS",
@@ -2113,6 +2161,7 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir, force = FALSE) 
     # KIT-277: the FASTA table and the annotation are those of the bus NOW, as an export made at this moment states them (an
     # organism Save removes the annotation; the earlier export's stored copy would declare a file that is gone).
     for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) metadata[field] <- list(workflow[[field]])
+    metadata["ruv_files_left"] <- list(protSessionRuvFilesLeft(manager, metadata))
     runDIANativeSessionExport(manager, metadata, source_dir,
         extra_references = owned$extra_references,
         dependencies = collectDIANativeGuiFiles(manager, metadata),
@@ -2219,6 +2268,7 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
         saved <- metadata$export_timestamp %||% Sys.time()
         area <- sub("/.*", "", files)
         same <- names(files) %in% names(targets)[held & !differs] |
+            protSessionLeftUnchanged(files, metadata$ruv_files_left) |
             protSessionOwnCovariatesFiles(files, relative, imported$manager, metadata$export_timestamp)
         results <- area == "da" | grepl("^publication_graphs/(Volcano_Plots|NumSigDaMolecules|Heatmap)/", files)
         newer <- area %in% c("protein_qc", "peptide_qc", "publication_graphs") &
@@ -2546,6 +2596,7 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
     if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) metadata$correlation_skipped <- TRUE
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
+    metadata["ruv_files_left"] <- list(protSessionRuvFilesLeft(manager, metadata))
     list(metadata = metadata, references = extra)
 }
 
