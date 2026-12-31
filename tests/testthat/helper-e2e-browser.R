@@ -1897,6 +1897,12 @@ e2e_run_lipid_da <- function(driver, expected_assays = NULL, timeout = .E2E_BROW
   invisible(driver)
 }
 
+e2e_dump_study_parameters <- function(project_base_dir, route) {
+  for (path in list.files(project_base_dir, pattern = "^study_parameters[.]txt$", recursive = TRUE, full.names = TRUE)) {
+    message(paste0("PARAMSDUMP ", route, " | ", readLines(path, warn = FALSE), collapse = "\n"))
+  }
+}
+
 e2e_run_metab_summary_report <- function(
     driver,
     lane,
@@ -1922,6 +1928,7 @@ e2e_run_metab_summary_report <- function(
   )
   e2e_seed_report_template(lane, project_base_dir)
   e2e_click_summary_action(driver, "metabolomics", "save_workflow_args")
+  e2e_dump_study_parameters(project_base_dir, lane$report_template)
   e2e_click_summary_action(driver, "metabolomics", "copy_publication")
   e2e_click_summary_action(driver, "metabolomics", "generate_report")
   e2e_wait_for_selector(driver, "metab-summary-download-report", timeout = timeout)
@@ -1962,6 +1969,7 @@ e2e_run_lipid_summary_report <- function(
   )
   e2e_seed_report_template(lane, project_base_dir)
   e2e_click_summary_action(driver, "lipidomics", "save_workflow_args")
+  e2e_dump_study_parameters(project_base_dir, lane$report_template)
   e2e_click_summary_action(driver, "lipidomics", "copy_publication")
   e2e_click_summary_action(driver, "lipidomics", "generate_report")
   e2e_wait_for_selector(driver, "lipid-summary-download-report", timeout = timeout)
@@ -2097,6 +2105,7 @@ e2e_run_prot_summary_report <- function(
   )
   e2e_seed_report_template(lane, project_base_dir)
   e2e_click_summary_action(driver, "proteomics", "save_workflow_args")
+  e2e_dump_study_parameters(project_base_dir, lane$report_template)
   e2e_click_summary_action(driver, "proteomics", "copy_publication")
   e2e_click_summary_action(driver, "proteomics", "generate_report")
   e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = timeout)
