@@ -30,6 +30,11 @@
       e2e_click_summary_action(driver, "proteomics", action)
       e2e_wait_for_idle(driver, timeout = 600000L)
     }
+    # no differential analysis was run, so Copy asks first: go on without it
+    asked <- driver$get_js(sprintf("var b=document.getElementById(%s); if (b) { b.click(); true } else { false }",
+      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "without_da_go"), auto_unbox = TRUE)))
+    expect_true(isTRUE(asked), info = what)
+    e2e_wait_for_idle(driver, timeout = 600000L)
     card <- as.character(driver$get_js(sprintf("var c=document.getElementById(%s); c ? c.textContent : ''",
       jsonlite::toJSON(e2e_input_id("proteomics", "summary", "copy_status"), auto_unbox = TRUE))))
     delivered <- list.files(project_root, recursive = TRUE, all.files = TRUE)
@@ -83,21 +88,27 @@
       if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
       Sys.sleep(0.5)
     }
+    second$get_js(paste0("window.__seen=[]; new MutationObserver(function(){document.querySelectorAll(",
+      "'.shiny-notification').forEach(function(e){var t=e.textContent.trim();",
+      " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
+      "{childList:true,subtree:true,characterData:true}); true"))
     e2e_click_da_load_session(second, "proteomics")
+    into <- file.path(root, "into")
     until <- Sys.time() + 300
     loaded <- FALSE
     while (!loaded && Sys.time() < until) {
       Sys.sleep(3)
       for (button in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
-      said <- as.character(second$get_js(
-        "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' // ')"))
-      loaded <- any(grepl("Next: (press 'Run differential abundance'|open 'Summary and report')", said))
+      said <- as.character(second$get_js("window.__seen.join(' // ')"))
+      loaded <- length(list.files(into, paste0("^", name, "$"), recursive = TRUE)) > 0L ||
+        any(grepl("Session loaded|This session does not record", said))
       if (any(grepl("Load error|not a saved MultiScholaR session", said))) break
     }
-    expect_true(loaded, info = paste(said, collapse = " // "))
     e2e_wait_for_idle(second, timeout = 600000L)
-    into <- file.path(root, "into")
+    said <- as.character(second$get_js("window.__seen.join(' // ')"))
+    message(sprintf("---- %s load said [%s]", case_id, said))
+    expect_true(loaded, info = said)
     restored <- list.files(into, paste0("^", name, "$"), recursive = TRUE, full.names = TRUE)
     note <- list.files(into, "^[.]correlation_figure[.]json$", recursive = TRUE, full.names = TRUE, all.files = TRUE)
     message(sprintf("---- %s restored figure [%s] note [%s]", case_id, toString(sub(into, "", restored, fixed = TRUE)),
