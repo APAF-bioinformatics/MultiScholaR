@@ -153,6 +153,7 @@ compat_press <- press
 press <- function(x, id, label = id, seconds = 300) {
   value <- compat_press(x, id, label, seconds)
   if (!isTRUE(value$control$found) || isTRUE(value$control$disabled)) compat_fail("PRESS could not be made:", label)
+  if (grepl(" copy$", label)) compat_answer(x, label) # the copy's question, when it asks before moving files aside
   invisible(value)
 }
 compat_verdict <- function() {
@@ -202,6 +203,10 @@ compat_checks <- function(x, label, since) step(paste(label, "checks"), {
   left <- setdiff(old$copied, c(new$copied, expected))
   if (length(left)) compat_fail("CHECK", label, "Copy: not copied:", paste(left, collapse = ", ")) else
     cat("CHECK", label, "Copy: complete against the old version's", length(old$copied), "files", if (length(setdiff(old$copied, new$copied))) "(the correlation figure left out, as expected)", "\n")
+  if (label == "reimport" && omic == "transcriptomics") {
+    aside <- grep(sprintf("(^|/)results_summary/%s[^/]*backup", omic), list.files(x$project_root, recursive = TRUE), value = TRUE)
+    if (length(aside)) cat("CHECK", label, "older copied files moved aside:", length(aside), "\n") else compat_fail("CHECK", label, "no older copied file was moved aside")
+  }
   page <- as.character(js(x, compat_text_js))
   if (grepl("results were not copied|The report was not made", page)) compat_fail("CHECK", label, "Summary page says the results were not copied or the report not made")
   if (grepl("not copied", page)) cat("CHECK", label, "Copy card:", substr(sub("^.*?([0-9]+ files? could not be copied|Files copied, but)", "\\1", page), 1L, 300L), "\n")
@@ -237,10 +242,10 @@ compat_options <- function(x) {
   go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2)
   if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch")
 }
-compat_compare <- function(x, label, since) step(paste(label, "comparison"), {
+compat_compare <- function(x, label, since, reference = NULL) step(paste(label, "comparison"), {
   stored <- list.files(file.path(out, "made"), "^results-old[.]rds$", recursive = TRUE, full.names = TRUE)
-  old <- readRDS(stored[[1L]]); new <- compat_results(x)
-  if (!length(old)) compat_fail("COMPARE", label, "the old version wrote no result table")
+  old <- if (is.null(reference)) readRDS(stored[[1L]]) else reference; new <- compat_results(x)
+  if (!length(old)) compat_fail("COMPARE", label, "there is no earlier result table to compare with")
   for (name in names(old)) {
     line <- if (is.null(new[[name]])) "DIFFERS: not there now" else if (new[[name]]$time < since) "NOT WRITTEN AGAIN: nothing to compare" else compat_table_line(old[[name]]$table, new[[name]]$table)
     cat("COMPARE", label, name, line, "\n")
@@ -338,6 +343,14 @@ run_case <- function() {
         step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again")))
         step(L("earlier settings"), compat_options(x)); since <- as.numeric(Sys.time())
         compat_analyse(x, L("again")); compat_compare(x, "reimport", since); compat_checks(x, "reimport", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
+        # RNA's session export is new: saved by this version, opened after a restart and run again, the same table
+        if (omic == "transcriptomics") {
+          step(L("export"), export(x, L("again"))); before <- compat_results(x); stop_app(x); compat_log("new-first")
+          x <- context("aud_compat"); x$project_root <- kept
+          step(L("open again"), { start(x); reopen_project(x) }); step(L("load"), load_session(x, L("reloaded"))); compat_answer(x, L("load again")); compat_notice(x, "reload")
+          step(L("settings again"), compat_options(x)); since <- as.numeric(Sys.time())
+          compat_analyse(x, L("reloaded")); compat_compare(x, "reloaded", since, before); compat_snap(x, L("reloaded")); compat_dump(x, L("reloaded"))
+        }
       }
     }
     stop_app(x); compat_log(side)
