@@ -216,9 +216,18 @@ test_that("DIA with limpa: the Copy holds the figure its filter drew, also in a 
 uxcIntoEmpty <- function(type, edit = function(note) invisible(NULL), check) {
   name <- protCorrelationFigureName(type)
   uxcDrive(type = type, after = function(press, fixture, paths) {
-    drawn <- unname(tools::md5sum(file.path(paths$time_dir, name)))
-    edit(file.path(paths$protein_qc_dir, ".correlation_figure.json"))
+    # as in the application, the figure is in a run's own folder under filtering_qc (the fixture draws it beside them)
+    run <- file.path(paths$time_dir, "20260101_000000")
+    dir.create(run)
+    file.rename(file.path(paths$time_dir, name), file.path(run, name))
+    note <- file.path(paths$protein_qc_dir, ".correlation_figure.json")
+    noted <- jsonlite::read_json(note)
+    noted$folder <- basename(run)
+    jsonlite::write_json(noted, note, auto_unbox = TRUE)
+    drawn <- unname(tools::md5sum(file.path(run, name)))
+    edit(note)
     protNormCoreQuiet(fixture$workflow$export_session_for_copy())
+    protNormCoreQuiet(protSummaryRefreshArchive(fixture$workflow, paths$source_dir, force = TRUE))
     archive <- jsonlite::read_json(file.path(paths$source_dir, "filtered_session_latest.json"))$archive
     root <- withr::local_tempdir()
     empty <- paths
@@ -234,7 +243,8 @@ uxcIntoEmpty <- function(type, edit = function(note) invisible(NULL), check) {
   })
 }
 
-for (type in c("DIA", "LFQ", "TMT", "DIA_LIMPA")) local({
+# DIA with limpa is covered in the browser: this fixture's limpa states cannot be exported.
+for (type in c("DIA", "LFQ", "TMT")) local({
   type <- type
   test_that(paste(type, "a session loaded into an empty project keeps the filter's figure for the Copy"), {
     skip_if_not(workflowOwnerCapable())
@@ -245,7 +255,7 @@ for (type in c("DIA", "LFQ", "TMT", "DIA_LIMPA")) local({
   })
 })
 
-for (type in c("DIA", "DIA_LIMPA")) local({
+for (type in "DIA") local({
   type <- type
   test_that(paste(type, "a session without the figure's note loads, and the Copy claims no earlier version"), {
     skip_if_not(workflowOwnerCapable())
