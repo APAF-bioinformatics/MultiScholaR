@@ -197,7 +197,8 @@ compat_settings <- function(x, since = 0) {
   normalisation <- unlist(lapply(steps, function(s) c(stats::setNames(list("yes"), paste0(s$operation, ".run")), values(s$parameters, paste0(s$operation, ".")))), recursive = FALSE)
   summary_files <- rel[grepl(sprintf("(^|/)results_summary/%s/", omic), rel)]
   report <- file.path(root, summary_files[grepl("[.]docx$", summary_files)]); report <- report[file.mtime(report) >= since]
-  list(design = lines("design_matrix[.]tab"), comparisons = lines("contrast_strings[.]tab"), analysis = analysis,
+  # a missing value is written as nothing or as NA (the app's design reader takes both as missing): compared as one
+  list(design = sort(gsub("(?<![^\t])NA(?![^\t])", "", lines("design_matrix[.]tab"), perl = TRUE), method = "radix"), comparisons = lines("contrast_strings[.]tab"), analysis = analysis,
     normalisation = normalisation, copied = sort(unique(gsub("[0-9]{8}_?[0-9]{6}", "<time>", basename(summary_files)))),
     report = if (length(report)) system2("pandoc", c("-t", "plain", "--wrap=none", shQuote(report[[which.max(file.mtime(report))]])), stdout = TRUE))
 }
